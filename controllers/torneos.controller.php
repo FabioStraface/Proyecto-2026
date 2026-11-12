@@ -159,9 +159,8 @@ class TorneoController{
             return;
         }
 
-        $fechaActual = date("d/m/Y");
-        $fechaInicio = date("d/m/Y", strtotime($torneo['fecha_inicio']));
-        if ($fechaInicio > $fechaActual || !empty($torneo['estado'])) 
+        /* Si aun no empieza o ya esta cerrado, no meto NPC. */
+        if (strtotime($torneo['fecha_inicio']) > time() || !empty($torneo['estado'])) 
         {
             return;
         }
@@ -178,7 +177,8 @@ class TorneoController{
         while ($faltan > 0) 
         {
             $nick = "NPC".$n;
-            $filaNpc = UsuariosModel::mdlSacarUsuPorNick($nick);
+            $ctrlTemp = new TemporadaController();
+            $filaNpc = UsuariosModel::mdlSacarUsuPorNick($nick, $ctrlTemp->ctrTemporadaActual());
             if (!$filaNpc) 
             {
                 $idNpc = UsuariosModel::mdlCrearNpc($nick);
@@ -202,9 +202,32 @@ class TorneoController{
         }
 
         /* Seed 1 = mas puntuacion (los NPC a 0 se van al final) */
+        $this->ctrRehacerSeedPorPuntos($idTorneo);
+    }
+
+    /* ============================================================
+       TORNEO TODAVIA NO HA EMPEZADO
+       fecha_inicio en el futuro: no hay cuadro, se puede apuntar.
+       ============================================================ */
+    public function ctrTorneoSinIniciar($torneo)
+    {
+        if (!$torneo || empty($torneo['fecha_inicio']))
+        {
+            return false;
+        }
+
+        return (strtotime($torneo['fecha_inicio']) > time());
+    }
+
+    /* ============================================================
+       REHACER SEEDS POR PUNTOS
+       Seed 1 = mas puntuacion. Empate: id mas bajo primero.
+       ============================================================ */
+    public function ctrRehacerSeedPorPuntos($idTorneo)
+    {
         $conPuntos = TorneoModel::mdlSacarInscritosConPuntos($idTorneo);
         usort($conPuntos, function($a, $b) {
-            if ((int) $a['pts'] == (int) $b['pts']) 
+            if ((int) $a['pts'] == (int) $b['pts'])
             {
                 return ((int) $a['id_jugador'] < (int) $b['id_jugador']) ? -1 : 1;
             }
@@ -212,7 +235,7 @@ class TorneoController{
         });
 
         $seed = 1;
-        foreach ($conPuntos as $fila) 
+        foreach ($conPuntos as $fila)
         {
             TorneoModel::mdlActualizarSeed($idTorneo, $fila['id_jugador'], $seed);
             $seed++;

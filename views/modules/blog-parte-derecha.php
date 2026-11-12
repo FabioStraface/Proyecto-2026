@@ -1,8 +1,14 @@
 <?php
   $torneo = new TorneoController();
   $valores = $torneo->ctrMostrarTorneoRecientesLimit(3);//Saca los 3 ultimos torneos
-  $region = new RegionController();
-  $valores2 = $region->ctrSacarRegiones();//Saca todas las regiones
+  /* En la ficha de un torneo las regiones no filtran nada: no las pinto. */
+  $esFichaTorneo = (isset($_GET['ruta']) && $_GET['ruta'] == "blog-single");
+  $valores2 = array();
+  if (!$esFichaTorneo)
+  {
+      $region = new RegionController();
+      $valores2 = $region->ctrSacarRegiones();
+  }
 ?>
 <div class="col-lg-4 col-sm-12 col-xs-12">
     <!--<div class="blog_search">
@@ -24,27 +30,74 @@
     <?php
         if (isset($_GET['id'])) 
         {
+            /* ============================================================
+               MENU LATERAL DEL TORNEO
+               Si aun no empieza: Bracket se cambia por un enlace vacio
+               (sin inscribir de verdad, de momento).
+               ============================================================ */
+            $idMenuTorneo = (int) $_GET['id'];
+            $torneoMenu = $torneo->ctrSacarTorneo($idMenuTorneo);
+            $sinIniciarMenu = $torneo->ctrTorneoSinIniciar($torneoMenu);
     ?>
     <div class="categories">
         <h4 class="blog_sidebar_title">Nuestro Torneo</h4>
         <ul>
-            <li><a href="torneo-resumen&id=<?= $_GET['id'] ?>"><i class="ti-arrow-right"></i>Bracket</a></li>
+            <?php
+                if ($sinIniciarMenu)
+                {
+            ?>
+            <li><a href="#"><i class="ti-arrow-right"></i>Registrate al torneo</a></li>
+            <?php
+                }
+                else
+                {
+            ?>
+            <li><a href="torneo-resumen&id=<?= $idMenuTorneo ?>"><i class="ti-arrow-right"></i>Bracket</a></li>
+            <?php
+                }
+            ?>
             <!-- Asistentes = lista de apuntados reales de este torneo -->
-            <li><a href="torneo-participantes&id=<?= (int) $_GET['id'] ?>"><i class="ti-arrow-right"></i>Asistentes</a></li>
+            <li><a href="torneo-participantes&id=<?= $idMenuTorneo ?>"><i class="ti-arrow-right"></i>Asistentes</a></li>
         </ul>
     </div>	
     <?php
         }
     ?>		
+    <?php
+        if (!$esFichaTorneo)
+        {
+    ?>
     <div class="tag">
-        <h4 class="blog_sidebar_title">Regiones</h4><!-- Falta hacer enlaces de busqueda con js -->
+        <h4 class="blog_sidebar_title">Regiones</h4>
         <?php
+            /* Region activa solo en el listado; un segundo clic la quita. */
+            $regionActiva = 0;
+            $rutaActual = isset($_GET['ruta']) ? $_GET['ruta'] : "";
+            if ($rutaActual == "blog-sidebar" && isset($_GET['region'])) 
+            {
+                $regionActiva = (int) $_GET['region'];
+            }
+
             foreach ($valores2 as $key => $region) 
             {
+                $idRegTag = (int) $region['id'];
+                if ($regionActiva == $idRegTag) 
+                {
+                    $hrefReg = "blog-sidebar";
+                    $claseReg = "is-on";
+                }
+                else 
+                {
+                    $hrefReg = "blog-sidebar&region=".$idRegTag;
+                    $claseReg = "";
+                }
         ?>
-        <a href="#"><?= $region['localidad'] ?></a>
+        <a class="<?= $claseReg ?>" href="<?= $hrefReg ?>"><?= $region['localidad'] ?></a>
         <?php
             }
         ?>
     </div>
+    <?php
+        }
+    ?>
 </div><!--- END COL -->	

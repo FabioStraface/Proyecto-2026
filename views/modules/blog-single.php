@@ -31,6 +31,7 @@
                             <img src="views/assets/img/blog/<?= $valor['img'] ?>" class="img-fluid" alt="image" />
                         </div>
                         <p><?= $valor['descripcion'] ?></p>
+                        <?php include("torneo-registro.php"); ?>
                     </div>
                     <div class="author_part">
                         <h3 class="blog_head_title">AUTOR: <?= $jugador['usuario'] ?></h3>

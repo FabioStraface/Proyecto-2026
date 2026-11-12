@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="views/assets/css/style.css">			
     <link rel="stylesheet" href="views/assets/css/responsive.css">
     <!-- Tailwind CSS v4: al final para que las utilidades de cabecera/footer no las pise Bootstrap -->
-    <link rel="stylesheet" href="views/assets/css/app.css?v=20261106c">
+    <link rel="stylesheet" href="views/assets/css/app.css?v=20261112o">
     <!-- HTML5 shim and Respond.js IE8 support of HTML5 elements and media queries -->
     <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
     <!--[if lt IE 9]>
@@ -73,13 +73,8 @@
             <nav class="site-navigation relative text-right" role="navigation">
                 <ul class="site-menu main-menu js-clone-nav mr-auto hidden min-[992px]:block">	
                     <li><a class="nav-link" href="about">Sobre Nosotros</a></li>
-                    <li class="has-children">
-                        <a href="servicios" class="nav-link">Servicios</a>
-                        <ul class="dropdown">
-                            <li><a href="serv-ind" class="nav-link">Servicio Individual</a></li>
-                        </ul>
-                    </li>					 
-                        <li><a class="nav-link" href="casoestudio">Caso estudio</a></li>									
+                    <li><a class="nav-link" href="jugadores">Jugadores</a></li>					 
+                        <li><a class="nav-link" href="rankings">Rankings</a></li>									
                     <li class="has-children">
                         <a href="porfolio" class="nav-link">Portfolio</a>
                         <ul class="dropdown">
@@ -96,26 +91,56 @@
                             <li><a href="precios" class="nav-link">Precio</a></li>
                         </ul>
                     </li>					
-                    <li class="has-children">
-                        <a href="blog-sidebar" class="nav-link">Blog</a>
-                        <ul class="dropdown">
-                            <li><a href="blog" class="nav-link">Blog Feo</a></li>
-                            <li><a href="blog-single" class="nav-link">Blog Individual</a></li>
-                        </ul>
-                    </li>				
+                    <li><a class="nav-link" href="blog-sidebar">Torneos</a></li>
                     <li><a class="nav-link" href="contacto">Contacto</a></li>
                     <?php
-                        if (!isset($_SESSION['usuario'])) 
+                        if (!isset($_SESSION['usuario']))
                         {
-                    ?>  
-                    <li><a class="nav-link" href="login">Login</a></li>	
+                    ?>
+                    <li><a class="nav-link" href="login">Login</a></li>
                     <?php
                         }
-                        else 
+                        else
                         {
-                    ?>			
-                    <li><a class="nav-link" href="perfil">Perfil</a></li>
-                    <li><a class="nav-link" href="logout">Desconectarse</a></li>	
+                            /* Foto del logueado: misma regla que standing / jugadores. */
+                            if (!function_exists("tpFotoJugador"))
+                            {
+                                function tpFotoJugador($img)
+                                {
+                                    $nombre = $img ? basename((string) $img) : "default.png";
+                                    if ($nombre == "")
+                                    {
+                                        $nombre = "default.png";
+                                    }
+                                    $blog = "views/assets/img/blog/".$nombre;
+                                    if (is_file($blog))
+                                    {
+                                        return $blog;
+                                    }
+                                    $faces = "admin/views/images/faces/".$nombre;
+                                    if (is_file($faces))
+                                    {
+                                        return $faces;
+                                    }
+
+                                    return "views/assets/img/blog/default.png";
+                                }
+                            }
+                            $navUsuCtrl = new UsuarioController();
+                            $navJug = $navUsuCtrl->ctrSacarUsuario(isset($_SESSION['id']) ? (int) $_SESSION['id'] : 0);
+                            $navFoto = tpFotoJugador($navJug ? $navJug['img'] : "");
+                            $navNick = $navJug ? $navJug['usuario'] : (string) $_SESSION['usuario'];
+                    ?>
+                    <!-- Avatar: hover (y tap en movil) abre Ver perfil / Cerrar sesion -->
+                    <li class="has-children nav-user">
+                        <a href="perfil" class="nav-link nav-user-btn" aria-label="<?php echo htmlspecialchars($navNick); ?>">
+                            <img class="nav-user-img" src="<?php echo htmlspecialchars($navFoto); ?>" alt="">
+                        </a>
+                        <ul class="dropdown">
+                            <li><a href="perfil" class="nav-link">Ver perfil</a></li>
+                            <li><a href="logout" class="nav-link">Cerrar sesión</a></li>
+                        </ul>
+                    </li>
                     <?php
                         }
                     ?> 

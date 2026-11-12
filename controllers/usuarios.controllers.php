@@ -9,6 +9,25 @@ class UsuarioController
         return $respuesta;
     }
 
+    /* ============================================================
+       PAGINA DE JUGADORES: 8 por hoja, ordenados por puntos.
+       ============================================================ */
+    public function ctrListarJugadoresPagina($pagina, $porPagina)
+    {
+        $inicio = PaginacionModel::inicio_cada_pagina($pagina, $porPagina);
+
+        return UsuariosModel::mdlListarJugadoresPagina($inicio, $porPagina);
+    }
+
+    public function ctrPaginaJugadores($lugar, $porPagina)
+    {
+        $pagina = PaginacionModel::mdlTuPagina();
+        $total = UsuariosModel::mdlTotalJugadoresLista();
+        $numPaginas = ($porPagina > 0) ? ceil($total / $porPagina) : 1;
+
+        return PaginacionModel::btn($pagina, $numPaginas, $lugar);
+    }
+
     public static function ctrComprobacion()
     {
         if (!isset($_SESSION['usuario'])) 
@@ -75,8 +94,7 @@ class UsuarioController
             {
                 if ($password == $password2) 
                 {
-                    $contador = UsuariosModel::mdlsacar_num_usuario($usuario,$password);
-                    if ($contador == 1) 
+                    if (UsuariosModel::mdlExisteUsuario($usuario)) 
                     {
                         $error = "Este usuario ya existe";
                     }

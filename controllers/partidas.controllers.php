@@ -56,24 +56,15 @@ class PartidasController{
 
     /* ============================================================
        ICONO DEL PERSONAJE
-       Mientras no hay logos reales, el id del personaje se pinta
-       con el mismo emoji que usa el formulario JS.
+       Sale del roster de la BD (emoji). Misma fuente que el picker JS.
        ============================================================ */
     public function ctrIconoPersonaje($idPersonaje)
     {
-        $iconos = array(
-            1 => "😊",
-            2 => "🍄",
-            3 => "😎",
-            4 => "🐶",
-            5 => "🦸",
-            6 => "🕷️",
-            7 => "⚽"
-        );
-
-        if (isset($iconos[(int) $idPersonaje])) 
+        $roster = PersonajeController::ctrSacarRoster();
+        $id = (int) $idPersonaje;
+        if (isset($roster[$id]['emoji'])) 
         {
-            return $iconos[(int) $idPersonaje];
+            return $roster[$id]['emoji'];
         }
 
         return "❔";
@@ -131,10 +122,101 @@ class PartidasController{
     }
 
     /* ============================================================
+       PERSONAJE MAS USADO DE CADA JUGADOR EN UN TORNEO
+       Recorro los games del evento. Empate: el primero que jugo.
+       ============================================================ */
+    public function ctrMainsDelTorneo($idTorneo)
+    {
+        $games = PartidasModel::mdlSacarGamesTorneo("partidas", (int) $idTorneo);
+        $idsPorJugador = array();
+        foreach ($games as $game)
+        {
+            $id1 = (int) $game['id_jugador1'];
+            $id2 = (int) $game['id_jugador2'];
+            $c1 = (int) $game['id_personaje1'];
+            $c2 = (int) $game['id_personaje2'];
+            if ($id1 > 0 && $c1 > 0)
+            {
+                if (!isset($idsPorJugador[$id1]))
+                {
+                    $idsPorJugador[$id1] = array();
+                }
+                $idsPorJugador[$id1][] = $c1;
+            }
+            if ($id2 > 0 && $c2 > 0)
+            {
+                if (!isset($idsPorJugador[$id2]))
+                {
+                    $idsPorJugador[$id2] = array();
+                }
+                $idsPorJugador[$id2][] = $c2;
+            }
+        }
+
+        $mapa = array();
+        foreach ($idsPorJugador as $idJ => $lista)
+        {
+            $mapa[$idJ] = $this->ctrPersonajeMasUsado($lista);
+        }
+
+        return $mapa;
+    }
+
+    /* ============================================================
+       SETS CERRADOS DE UN TORNEO
+       Cada set: jugadores, games, ronda, pool y personajes usados.
+       Sirve al modal de resultados de la ficha.
+       ============================================================ */
+    public function ctrSacarSetsCompletosTorneo($idTorneo)
+    {
+        $games = PartidasModel::mdlSacarGamesTorneo("partidas", (int) $idTorneo);
+        $sets = array();
+        foreach ($games as $game)
+        {
+            $grupo = $game['pools']."|".$game['ronda'];
+            if (!isset($sets[$grupo]))
+            {
+                $sets[$grupo] = array(
+                    "j1" => (int) $game['id_jugador1'],
+                    "j2" => (int) $game['id_jugador2'],
+                    "g1" => 0,
+                    "g2" => 0,
+                    "orden" => (int) $game['id'],
+                    "ronda" => $game['ronda'],
+                    "pools" => (int) $game['pools'],
+                    "chars1" => array(),
+                    "chars2" => array()
+                );
+            }
+            $c1 = (int) $game['id_personaje1'];
+            $c2 = (int) $game['id_personaje2'];
+            if ($c1 > 0)
+            {
+                $sets[$grupo]['chars1'][] = $c1;
+            }
+            if ($c2 > 0)
+            {
+                $sets[$grupo]['chars2'][] = $c2;
+            }
+            if ((int) $game['ganador'] == $sets[$grupo]['j1'])
+            {
+                $sets[$grupo]['g1']++;
+            }
+            elseif ((int) $game['ganador'] == $sets[$grupo]['j2'])
+            {
+                $sets[$grupo]['g2']++;
+            }
+        }
+
+        return array_values($sets);
+    }
+
+    /* ============================================================
        PUNTOS DE UN GAME (PREMIAR LA SORPRESA)
-       Seed bajo = favorito. Si gana él, la ganancia es muy baja.
-       Seed alto = underdog. Si gana él, los puntos suben con
-       la diferencia de seeds (cuanto más raro, más puntos).
+       Seed bajo = favorito.
+       - Si gana el favorito: 2 a 7 pts (cuanto más claro, menos pts).
+       - Si pierde el favorito: 20 a 40 pts (cuanto mayor el upset, más pts).
+       Esa cifra se suma al ganador y se resta al perdedor al cerrar temporada.
        ============================================================ */
     public function ctrCalcularPuntosGame($idGanador, $idJugador1, $idJugador2, $seed1, $seed2)
     {
@@ -161,11 +243,15 @@ class PartidasController{
         /* Número de seed más bajo = favorito */
         if ($seedGanador < $seedRival) 
         {
-            $puntos = 2;
+            /* Favorito gana: de 7 (casi igualados) a 2 (muy favorito) */
+            $menos = (int) floor(($diferencia - 1) / 8);
+            $puntos = 7 - min(5, $menos);
         }
         else 
         {
-            $puntos = 2 + $diferencia;
+            /* Favorito pierde: de 20 (upset corto) a 40 (upset enorme) */
+            $mas = (int) floor(($diferencia - 1) * 20 / 40);
+            $puntos = 20 + min(20, $mas);
         }
 
         return $puntos;
@@ -419,71 +505,73 @@ class PartidasController{
         {
             $seed1 = isset($_POST['seed1']) ? (int) $_POST['seed1'] : 0;
             $seed2 = isset($_POST['seed2']) ? (int) $_POST['seed2'] : 0;
-
             $datos = array();
-
-            /* Recorro hasta 5 games; los deshabilitados del JS no llegan por POST */
             for ($i = 1; $i <= 5; $i++) 
             {
                 if (!isset($_POST['game'.$i])) 
                 {
                     break;
                 }
-
                 $datos['game'.$i] = $_POST['game'.$i];
-                $datos['game'.$i.'_p1_char'] = $_POST['game'.$i.'_p1_char'];
-                $datos['game'.$i.'_p2_char'] = $_POST['game'.$i.'_p2_char'];
-
-                /* Quién ha ganado este game */
-                if ($_POST['game'.$i] == "p1") 
-                {
-                    $idGanadorGame = $jugador1;
-                }
-                else 
-                {
-                    $idGanadorGame = $jugador2;
-                }
-
-                /* Puntos de sorpresa para este game */
-                $puntos = $this->ctrCalcularPuntosGame($idGanadorGame, $jugador1, $jugador2, $seed1, $seed2);
-                $idPerdedorGame = ($idGanadorGame == $jugador1) ? $jugador2 : $jugador1;
-                $torneoNpc = new TorneoController();
-                $ganaNpc = $torneoNpc->ctrEsNpc($idGanadorGame);
-
-                /* El NPC no es jugador de verdad: no suma puntos */
-                if ($ganaNpc) 
-                {
-                    $puntos = 0;
-                    /* El humano que pierde contra el NPC pierde 20-40 de sorpresa */
-                    if (!$torneoNpc->ctrEsNpc($idPerdedorGame)) 
-                    {
-                        $penalizacion = rand(20, 40);
-                        UsuariosModel::mdlRestarPuntuacion($idPerdedorGame, $penalizacion);
-                    }
-                }
-                else 
-                {
-                    UsuariosModel::mdlSumarPuntuacion($idGanadorGame, $puntos);
-                }
-
-                $datos['puntos_game'.$i] = $puntos;
+                $datos['game'.$i.'_p1_char'] = (int) $_POST['game'.$i.'_p1_char'];
+                $datos['game'.$i.'_p2_char'] = (int) $_POST['game'.$i.'_p2_char'];
             }
 
-            $respuesta = PartidasModel::mdlIngresarPartida($tabla, $datos, $partida);
-
-            /* Grand Final (H) o el reset (X): cierro el torneo o creo el X */
-            if ($respuesta && (int) $pools === 0) 
-            {
-                $this->ctrResolverFinalTorneo($idTorneo, $ronda, $jugador1, $jugador2);
-            }
-
-            return $respuesta;
+            return $this->ctrGrabarGamesSet($jugador1, $jugador2, $idTorneo, $ronda, $pools, $datos, $seed1, $seed2);
         }
-        else 
+
+        return "no entra";
+    }
+
+    /* ============================================================
+       GRABAR GAMES (REPORTE MANUAL O BOTON JUGAR)
+       Calcula puntos, inserta filas y resuelve H/X si toca.
+       ============================================================ */
+    public function ctrGrabarGamesSet($jugador1, $jugador2, $idTorneo, $ronda, $pools, $datos, $seed1, $seed2)
+    {
+        $tabla = "partidas";
+        $partida = array("jugador1" => $jugador1,
+                        "jugador2" => $jugador2,
+                        "id_Torneo" => $idTorneo,
+                        "pools" => (int) $pools,
+                        "ronda" => $ronda);
+
+        $torneoNpc = new TorneoController();
+        for ($i = 1; $i <= 5; $i++) 
         {
-            return "no entra";
+            if (!isset($datos['game'.$i])) 
+            {
+                break;
+            }
+
+            $idGanadorGame = ($datos['game'.$i] == "p1") ? $jugador1 : $jugador2;
+            $puntos = $this->ctrCalcularPuntosGame($idGanadorGame, $jugador1, $jugador2, $seed1, $seed2);
+            $idPerdedorGame = ($idGanadorGame == $jugador1) ? $jugador2 : $jugador1;
+            $ganaNpc = $torneoNpc->ctrEsNpc($idGanadorGame);
+
+            /* La puntuacion del jugador es fija durante la temporada.
+               Aqui solo guardo el delta del game: al cerrar el ciclo
+               se publica el ranking y se actualiza jugador.puntuacion.
+               Si gana un NPC, dejo 20-40 para restarselos al humano. */
+            if ($ganaNpc) 
+            {
+                $puntos = 0;
+                if (!$torneoNpc->ctrEsNpc($idPerdedorGame)) 
+                {
+                    $puntos = rand(20, 40);
+                }
+            }
+
+            $datos['puntos_game'.$i] = $puntos;
         }
 
+        $respuesta = PartidasModel::mdlIngresarPartida($tabla, $datos, $partida);
+        if ($respuesta && (int) $pools === 0) 
+        {
+            $this->ctrResolverFinalTorneo($idTorneo, $ronda, $jugador1, $jugador2);
+        }
+
+        return $respuesta;
     }
 
     /* ============================================================
@@ -623,6 +711,103 @@ class PartidasController{
     }
 
     /* ============================================================
+       TABLA DE PUESTOS DE DOBLE ELIMINACION (32 O 64)
+       1 primero, 1 segundo, 1 tercero, 1 cuarto,
+       2 quintos, 2 septimos, 4 novenos, 4 decimoterceros...
+       El tamaño de cada par de bloques se duplica.
+       ============================================================ */
+    private function ctrTablaPuestosDobleElim($maxEntrant)
+    {
+        $max = ((int) $maxEntrant == 64) ? 64 : 32;
+        $puestos = array(1, 2, 3, 4);
+        $tamBloque = 2;
+        $marca = 5;
+        while (count($puestos) < $max)
+        {
+            for ($i = 0; $i < $tamBloque && count($puestos) < $max; $i++)
+            {
+                $puestos[] = $marca;
+            }
+            $marca2 = $marca + $tamBloque;
+            for ($i = 0; $i < $tamBloque && count($puestos) < $max; $i++)
+            {
+                $puestos[] = $marca2;
+            }
+            $marca = $marca2 + $tamBloque;
+            $tamBloque = $tamBloque * 2;
+        }
+
+        return $puestos;
+    }
+
+    /* ============================================================
+       BLOQUES UNICOS DE MEJOR A PEOR
+       32: 1,2,3,4,5,7,9,13,17,25
+       64: eso mas 33 y 49
+       ============================================================ */
+    private function ctrBloquesDobleElim($maxEntrant)
+    {
+        $tabla = $this->ctrTablaPuestosDobleElim($maxEntrant);
+        $bloques = array();
+        foreach ($tabla as $p)
+        {
+            if (!in_array($p, $bloques))
+            {
+                $bloques[] = $p;
+            }
+        }
+
+        return $bloques;
+    }
+
+    /* ============================================================
+       INDICE DEL BLOQUE (0 = campeon)
+       Sirve para contar cuantos bloques se han superado o bajado.
+       ============================================================ */
+    private function ctrIndiceBloque($puesto, $maxEntrant)
+    {
+        $bloques = $this->ctrBloquesDobleElim($maxEntrant);
+        foreach ($bloques as $i => $p)
+        {
+            if ((int) $p == (int) $puesto)
+            {
+                return (int) $i;
+            }
+        }
+
+        return 0;
+    }
+
+    /* ============================================================
+       BLOQUES DE UPSET ENTRE DOS SEEDS
+       Solo si gana el peor seed. Seed 3 gana al 1 = 2 bloques.
+       ============================================================ */
+    public function ctrBloquesUpset($seedGanador, $seedPerdedor, $maxEntrant)
+    {
+        $seedG = (int) $seedGanador;
+        $seedP = (int) $seedPerdedor;
+        if ($seedG < 1 || $seedP < 1 || $seedG <= $seedP)
+        {
+            return 0;
+        }
+
+        $tabla = $this->ctrTablaPuestosDobleElim($maxEntrant);
+        $espG = $seedG;
+        $espP = $seedP;
+        if ($seedG <= count($tabla))
+        {
+            $espG = (int) $tabla[$seedG - 1];
+        }
+        if ($seedP <= count($tabla))
+        {
+            $espP = (int) $tabla[$seedP - 1];
+        }
+        $delta = $this->ctrIndiceBloque($espG, $maxEntrant) - $this->ctrIndiceBloque($espP, $maxEntrant);
+
+        return ($delta > 0) ? $delta : 0;
+    }
+
+    /* ============================================================
        STANDING DE PARTICIPANTES
        Ranking = resultado del cuadro (mas lejos = mejor puesto).
        "pierde con" = cada rival que te gano un set, en orden.
@@ -645,6 +830,7 @@ class PartidasController{
                 "id" => $id,
                 "usuario" => $fila['usuario'],
                 "img" => isset($fila['img']) ? $fila['img'] : "default.png",
+                "id_region" => isset($fila['id_region']) ? (int) $fila['id_region'] : 0,
                 "seed" => (int) $fila['seed'],
                 /* Lo arrastro; Participantes ordena por esta fecha, Posicionamiento no */
                 "fecha_inscripcion" => isset($fila['fecha_inscripcion']) ? $fila['fecha_inscripcion'] : "",
@@ -810,6 +996,28 @@ class PartidasController{
         });
 
         /* ============================================================
+           PUESTO SMASH (DOBLE ELIMINACION) Y FLECHA VS SEED
+           Asigno 1,2,3,4,5,5,7,7,9... sobre el cuadro completo
+           (NPC incluidos). La flecha cuenta bloques, no puestos
+           sueltos: seed 8 que queda 3 supera 3 bloques (7, 5 y 4).
+           ============================================================ */
+        $tablaPuestos = $this->ctrTablaPuestosDobleElim($maxEntrant);
+        foreach ($lista as $i => $fila)
+        {
+            $puestoReal = isset($tablaPuestos[$i]) ? (int) $tablaPuestos[$i] : ($i + 1);
+            $seedFila = (int) $fila['seed'];
+            $esperado = $puestoReal;
+            if ($seedFila >= 1 && $seedFila <= count($tablaPuestos))
+            {
+                $esperado = (int) $tablaPuestos[$seedFila - 1];
+            }
+            $idxActual = $this->ctrIndiceBloque($puestoReal, $maxEntrant);
+            $idxEsperado = $this->ctrIndiceBloque($esperado, $maxEntrant);
+            $lista[$i]['puesto'] = $puestoReal;
+            $lista[$i]['bloques'] = $idxEsperado - $idxActual;
+        }
+
+        /* ============================================================
            QUITAR NPC DEL LISTADO
            Los NPC siguen en las partidas: si un humano pierde un set
            contra uno, "pierde con" enseña ese NPC. Aqui no pintamos
@@ -826,6 +1034,613 @@ class PartidasController{
         }
 
         return $sinNpc;
+    }
+
+    /* ============================================================
+       FILA DE STANDING DE UN JUGADOR EN UN TORNEO
+       Puesto smash, seed y bloques vs seed para el perfil.
+       ============================================================ */
+    public function ctrSacarStandingJugador($idTorneo, $idJugador)
+    {
+        $torneoC = new TorneoController();
+        $inscritos = $torneoC->ctrSacarInscritosTorneo($idTorneo);
+        $lista = $this->ctrSacarStandingParticipantes($idTorneo, $inscritos);
+        $idJugador = (int) $idJugador;
+        foreach ($lista as $fila)
+        {
+            if ((int) $fila['id'] == $idJugador)
+            {
+                return $fila;
+            }
+        }
+
+        return null;
+    }
+
+    /* ============================================================
+       BOTON JUGAR: SIGUIENTE OLA DE ESTA PANTALLA
+       $modo = "pool" (solo la pool en la que estas) o "t16".
+       Cada pool lleva su propio avance: P1 puede ir en WR1
+       y P2 en WSF a la vez. Si esa pool ya esta cerrada, null.
+       ============================================================ */
+    public function ctrSacarSiguientePasoJugar($idTorneo, $modo, $pool)
+    {
+        $torneoC = new TorneoController();
+        $torneoC->ctrRellenarConNpc($idTorneo);
+        $torneo = $torneoC->ctrSacarTorneo($idTorneo);
+        if (!$torneo || !empty($torneo['estado'])) 
+        {
+            return null;
+        }
+
+        $olas = $this->ctrOlasJugarSegunPantalla($idTorneo, $torneo, $modo, $pool);
+        if (!$olas) 
+        {
+            return null;
+        }
+
+        foreach ($olas as $ola) 
+        {
+            if ($this->ctrOlaJugarLista($idTorneo, $ola)) 
+            {
+                continue;
+            }
+
+            return array(
+                "etiqueta" => $ola['etiqueta'],
+                "redirect" => $ola['redirect']
+            );
+        }
+
+        return null;
+    }
+
+    /* ============================================================
+       BOTON JUGAR: SIMULAR LA OLA DE ESTA PANTALLA
+       No toca otras pools. En Top 16 solo si las 4 pools ya
+       han cerrado su LQF.
+       ============================================================ */
+    public function ctrEjecutarJugar($idTorneo, $modo, $pool)
+    {
+        $torneoC = new TorneoController();
+        $torneoC->ctrRellenarConNpc($idTorneo);
+        $torneo = $torneoC->ctrSacarTorneo($idTorneo);
+        $id = (int) $idTorneo;
+        if (!$torneo || !empty($torneo['estado'])) 
+        {
+            return "torneo-resumen&id=".$id;
+        }
+
+        $olas = $this->ctrOlasJugarSegunPantalla($idTorneo, $torneo, $modo, $pool);
+        if (!$olas) 
+        {
+            if ($modo == "t16") 
+            {
+                return "bracket-final&id=".$id;
+            }
+            return "bracket-pools&id=".$id."&pool=".(int) $pool;
+        }
+
+        foreach ($olas as $ola) 
+        {
+            if ($this->ctrOlaJugarLista($idTorneo, $ola)) 
+            {
+                continue;
+            }
+
+            $pendientes = $this->ctrSetsPendientesOla($idTorneo, $ola);
+            foreach ($pendientes as $set) 
+            {
+                $this->ctrSimularSetJugar(
+                    $set['j1'],
+                    $set['j2'],
+                    $idTorneo,
+                    $set['ronda'],
+                    $set['pools'],
+                    $set['seed1'],
+                    $set['seed2']
+                );
+            }
+
+            $this->ctrAsegurarCuadroJugar($idTorneo, $torneo);
+            return $ola['redirect']."&anim=1";
+        }
+
+        if ($modo == "t16") 
+        {
+            return "bracket-final&id=".$id;
+        }
+        return "bracket-pools&id=".$id."&pool=".(int) $pool;
+    }
+
+    /* ============================================================
+       OLAS SEGUN DONDE ESTAS
+       pool: winners/losers de ESA pool (si no esta terminada).
+       t16: Top 16, y solo si las 4 pools ya acabaron.
+       ============================================================ */
+    public function ctrOlasJugarSegunPantalla($idTorneo, $torneo, $modo, $pool)
+    {
+        $usuario = new UsuarioController();
+        $torneoC = new TorneoController();
+        $max = (int) $torneo['max_entrant'];
+
+        if ($modo == "pool") 
+        {
+            $pool = (int) $pool;
+            if ($pool < 1 || $pool > 4) 
+            {
+                return array();
+            }
+            $this->ctrAsegurarR1PoolJugar($idTorneo, $pool, $max, $torneoC);
+            $this->ctrAsegurarHijosPoolJugar($idTorneo, $pool, $max, $usuario, $torneoC);
+            if ($this->ctrPoolJugarTerminada($idTorneo, $pool, $torneo)) 
+            {
+                return array();
+            }
+            return $this->ctrOlasJugarDePool($idTorneo, $torneo, $pool);
+        }
+
+        if ($modo == "t16") 
+        {
+            $this->ctrAsegurarCuadroJugar($idTorneo, $torneo);
+            if (!$this->ctrTodasLasPoolsJugarTerminadas($idTorneo, $torneo)) 
+            {
+                return array();
+            }
+            return $this->ctrOlasJugarTop16($idTorneo);
+        }
+
+        return array();
+    }
+
+    /* True si esa pool ya jugo su ultima ronda (LQF) */
+    public function ctrPoolJugarTerminada($idTorneo, $pool, $torneo)
+    {
+        $max = (int) $torneo['max_entrant'];
+        $letrasFinal = ($max == 64) ? array("AB", "AC") : array("I", "J");
+        $ola = $this->ctrMontarOlaJugar($letrasFinal, (int) $pool, "", "");
+        return $this->ctrOlaJugarLista($idTorneo, $ola);
+    }
+
+    public function ctrTodasLasPoolsJugarTerminadas($idTorneo, $torneo)
+    {
+        for ($p = 1; $p <= 4; $p++) 
+        {
+            if (!$this->ctrPoolJugarTerminada($idTorneo, $p, $torneo)) 
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /* ============================================================
+       COLA DE UNA SOLA POOL (WINNERS, LUEGO LOSERS, LUEGO WINNERS)
+       Independiente de las otras pools.
+       ============================================================ */
+    public function ctrOlasJugarDePool($idTorneo, $torneo, $pool)
+    {
+        $id = (int) $idTorneo;
+        $p = (int) $pool;
+        $max = (int) $torneo['max_entrant'];
+        $urlPool = "bracket-pools&id=".$id."&pool=".$p;
+        if ($max == 64) 
+        {
+            return array(
+                $this->ctrMontarOlaJugar(array("A","B","C","D","E","F","G","H"), $p, "WR1 P".$p, $urlPool),
+                $this->ctrMontarOlaJugar(array("R","S","T","U"), $p, "LR1 P".$p, $urlPool),
+                $this->ctrMontarOlaJugar(array("I","J","K","L"), $p, "WQF P".$p, $urlPool),
+                $this->ctrMontarOlaJugar(array("V","W","X","Y"), $p, "LR2 P".$p, $urlPool),
+                $this->ctrMontarOlaJugar(array("M","N"), $p, "WSF P".$p, $urlPool),
+                $this->ctrMontarOlaJugar(array("Z","AA"), $p, "LR3 P".$p, $urlPool),
+                $this->ctrMontarOlaJugar(array("AB","AC"), $p, "LQF P".$p, $urlPool)
+            );
+        }
+
+        return array(
+            $this->ctrMontarOlaJugar(array("A","B","C","D"), $p, "WR1 P".$p, $urlPool),
+            $this->ctrMontarOlaJugar(array("G","H"), $p, "LR1 P".$p, $urlPool),
+            $this->ctrMontarOlaJugar(array("E","F"), $p, "WSF P".$p, $urlPool),
+            $this->ctrMontarOlaJugar(array("I","J"), $p, "LQF P".$p, $urlPool)
+        );
+    }
+
+    public function ctrOlasJugarTop16($idTorneo)
+    {
+        $urlT16 = "bracket-final&id=".(int) $idTorneo;
+        $reset = $this->ctrMontarOlaJugar(array("X"), 0, "GFR T16", $urlT16);
+        $reset['reset'] = true;
+        return array(
+            $this->ctrMontarOlaJugar(array("A","B","C","D"), 0, "WQF T16", $urlT16),
+            $this->ctrMontarOlaJugar(array("J","K","L","M"), 0, "LR1 T16", $urlT16),
+            $this->ctrMontarOlaJugar(array("E","F"), 0, "WSF T16", $urlT16),
+            $this->ctrMontarOlaJugar(array("N","O","P","Q"), 0, "LR2 T16", $urlT16),
+            $this->ctrMontarOlaJugar(array("G"), 0, "WF T16", $urlT16),
+            $this->ctrMontarOlaJugar(array("R","S"), 0, "LR3 T16", $urlT16),
+            $this->ctrMontarOlaJugar(array("T","U"), 0, "LQF T16", $urlT16),
+            $this->ctrMontarOlaJugar(array("V"), 0, "LSF T16", $urlT16),
+            $this->ctrMontarOlaJugar(array("W"), 0, "LF T16", $urlT16),
+            $this->ctrMontarOlaJugar(array("H"), 0, "GF T16", $urlT16),
+            $reset
+        );
+    }
+
+    public function ctrMontarOlaJugar($letras, $pools, $etiqueta, $redirect)
+    {
+        return array(
+            "letras" => $letras,
+            "pools" => (int) $pools,
+            "etiqueta" => $etiqueta,
+            "redirect" => $redirect,
+            "reset" => false
+        );
+    }
+
+    /* True si esa ola ya no tiene sets que jugar (o el reset no toca) */
+    public function ctrOlaJugarLista($idTorneo, $ola)
+    {
+        if (!empty($ola['reset']) && !$this->ctrHaceFaltaResetGrandFinal($idTorneo)) 
+        {
+            return true;
+        }
+
+        foreach ($ola['letras'] as $letra) 
+        {
+            $resumen = $this->ctrSacarResumenSet($idTorneo, $letra, $ola['pools']);
+            if (empty($resumen['reportado'])) 
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public function ctrHaceFaltaResetGrandFinal($idTorneo)
+    {
+        $h = $this->ctrSacarResumenSet($idTorneo, "H", 0);
+        $g = $this->ctrSacarResumenSet($idTorneo, "G", 0);
+        return !empty($h['reportado'])
+            && !empty($g['ganador'])
+            && $h['ganador'] != $g['ganador'];
+    }
+
+    public function ctrSetsPendientesOla($idTorneo, $ola)
+    {
+        $torneoC = new TorneoController();
+        $lista = array();
+        foreach ($ola['letras'] as $letra) 
+        {
+            $resumen = $this->ctrSacarResumenSet($idTorneo, $letra, $ola['pools']);
+            if (!empty($resumen['reportado'])) 
+            {
+                continue;
+            }
+
+            $fila = PartidasModel::mdlSacarPartida("partidas", array(
+                "id_Torneo" => $idTorneo,
+                "ronda" => $letra,
+                "pools" => $ola['pools']
+            ));
+            if (!$fila || empty($fila['id_jugador1']) || empty($fila['id_jugador2'])) 
+            {
+                continue;
+            }
+
+            $s1 = $torneoC->ctrSacarSeedDelJugador($fila['id_jugador1'], $idTorneo);
+            $s2 = $torneoC->ctrSacarSeedDelJugador($fila['id_jugador2'], $idTorneo);
+            $lista[] = array(
+                "j1" => $fila['id_jugador1'],
+                "j2" => $fila['id_jugador2'],
+                "ronda" => $letra,
+                "pools" => $ola['pools'],
+                "seed1" => isset($s1['seed']) ? (int) $s1['seed'] : 99,
+                "seed2" => isset($s2['seed']) ? (int) $s2['seed'] : 99
+            );
+        }
+
+        return $lista;
+    }
+
+    /* ============================================================
+       SIMULAR UN SET Bo5
+       Seed mas baja = favorita. Cuanto mayor el hueco de seed,
+       mas probable que gane el favorito cada game.
+       ============================================================ */
+    public function ctrSimularSetJugar($jugador1, $jugador2, $idTorneo, $ronda, $pools, $seed1, $seed2)
+    {
+        $ya = PartidasModel::mdlSacarPartidasConGames("partidas", array(
+            "jugador1" => $jugador1,
+            "jugador2" => $jugador2,
+            "id_Torneo" => $idTorneo,
+            "pools" => (int) $pools,
+            "ronda" => $ronda
+        ));
+        if ($ya) 
+        {
+            return;
+        }
+
+        $roster = PersonajeController::ctrSacarRoster();
+        $ids = array_keys($roster);
+        if (!$ids) 
+        {
+            return;
+        }
+
+        $char1 = $ids[array_rand($ids)];
+        $char2 = $ids[array_rand($ids)];
+        $pP1 = $this->ctrProbabilidadGameFavorito((int) $seed1, (int) $seed2);
+
+        $wins1 = 0;
+        $wins2 = 0;
+        $datos = array();
+        $game = 0;
+        while ($wins1 < 3 && $wins2 < 3 && $game < 5) 
+        {
+            $game++;
+            $p1Gana = (mt_rand(1, 10000) / 10000) <= $pP1;
+            if ($p1Gana) 
+            {
+                $wins1++;
+                $datos['game'.$game] = "p1";
+            }
+            else 
+            {
+                $wins2++;
+                $datos['game'.$game] = "p2";
+            }
+            $datos['game'.$game.'_p1_char'] = $char1;
+            $datos['game'.$game.'_p2_char'] = $char2;
+        }
+
+        $this->ctrGrabarGamesSet($jugador1, $jugador2, $idTorneo, $ronda, $pools, $datos, $seed1, $seed2);
+    }
+
+    /* Favorito = seed numerica mas baja. Diff 0 → 50%. Diff grande → ~92%. */
+    public function ctrProbabilidadGameFavorito($seed1, $seed2)
+    {
+        if ($seed1 == $seed2) 
+        {
+            return 0.5;
+        }
+
+        $diff = abs($seed1 - $seed2);
+        $pFav = 0.50 + min(0.42, $diff * 0.02);
+        if ($seed1 < $seed2) 
+        {
+            return $pFav;
+        }
+
+        return 1 - $pFav;
+    }
+
+    /* ============================================================
+       CREAR PRELIMINARES QUE EL CUADRO CREARIA AL PINTAR
+       Asi Jugar funciona desde el resumen, sin abrir cada pool.
+       ============================================================ */
+    public function ctrAsegurarCuadroJugar($idTorneo, $torneo)
+    {
+        $max = (int) $torneo['max_entrant'];
+        $usuario = new UsuarioController();
+        $torneoC = new TorneoController();
+        for ($p = 1; $p <= 4; $p++) 
+        {
+            $this->ctrAsegurarR1PoolJugar($idTorneo, $p, $max, $torneoC);
+            $this->ctrAsegurarHijosPoolJugar($idTorneo, $p, $max, $usuario, $torneoC);
+        }
+        $this->ctrAsegurarHijosTop16Jugar($idTorneo, $max, $usuario, $torneoC);
+    }
+
+    public function ctrAsegurarR1PoolJugar($idTorneo, $pool, $max, $torneoC)
+    {
+        if ($max == 64) 
+        {
+            $favoritos = array(1, 8, 4, 5, 2, 7, 3, 6);
+            $letras = array("A", "B", "C", "D", "E", "F", "G", "H");
+            for ($u = 0; $u < 8; $u++) 
+            {
+                $seedBajoNum = $pool + ($favoritos[$u] - 1) * 4;
+                $seedAltoNum = 65 - $seedBajoNum;
+                $this->ctrCrearR1DesdeSeeds($idTorneo, $pool, $letras[$u], $seedBajoNum, $seedAltoNum, $torneoC);
+            }
+            return;
+        }
+
+        $numeroSeed = (int) $pool;
+        $letras = array("A", "B", "C", "D");
+        for ($u = 0; $u < 4; $u++) 
+        {
+            $seedAltoNum = 33 - $numeroSeed;
+            $this->ctrCrearR1DesdeSeeds($idTorneo, $pool, $letras[$u], $numeroSeed, $seedAltoNum, $torneoC);
+            if ($u == 0) 
+            {
+                $numeroSeed = $numeroSeed + 12;
+            }
+            elseif ($u == 1) 
+            {
+                $numeroSeed = $numeroSeed - 8;
+            }
+            elseif ($u == 2) 
+            {
+                $numeroSeed = $numeroSeed + 4;
+            }
+        }
+    }
+
+    public function ctrCrearR1DesdeSeeds($idTorneo, $pool, $letra, $seedBajoNum, $seedAltoNum, $torneoC)
+    {
+        $bajo = $torneoC->ctrSacarSeedDelTorneo($seedBajoNum, $idTorneo);
+        $alto = $torneoC->ctrSacarSeedDelTorneo($seedAltoNum, $idTorneo);
+        if (!$bajo || !$alto) 
+        {
+            return;
+        }
+        $this->ctrCrearPartidaPreliminar($bajo['id_jugador'], $alto['id_jugador'], $idTorneo, $letra, $pool);
+    }
+
+    public function ctrAsegurarHijosPoolJugar($idTorneo, $pool, $max, $usuario, $torneoC)
+    {
+        $mapa = ($max == 64)
+            ? array(
+                array("I", "A", "ganador", "B", "ganador"),
+                array("J", "C", "ganador", "D", "ganador"),
+                array("K", "E", "ganador", "F", "ganador"),
+                array("L", "G", "ganador", "H", "ganador"),
+                array("M", "I", "ganador", "J", "ganador"),
+                array("N", "K", "ganador", "L", "ganador"),
+                array("R", "A", "perdedor", "B", "perdedor"),
+                array("S", "C", "perdedor", "D", "perdedor"),
+                array("T", "E", "perdedor", "F", "perdedor"),
+                array("U", "G", "perdedor", "H", "perdedor"),
+                array("V", "I", "perdedor", "R", "ganador"),
+                array("W", "J", "perdedor", "S", "ganador"),
+                array("X", "K", "perdedor", "T", "ganador"),
+                array("Y", "L", "perdedor", "U", "ganador"),
+                array("Z", "V", "ganador", "W", "ganador"),
+                array("AA", "X", "ganador", "Y", "ganador"),
+                array("AB", "M", "perdedor", "Z", "ganador"),
+                array("AC", "N", "perdedor", "AA", "ganador")
+            )
+            : array(
+                array("E", "A", "ganador", "B", "ganador"),
+                array("F", "C", "ganador", "D", "ganador"),
+                array("G", "A", "perdedor", "B", "perdedor"),
+                array("H", "C", "perdedor", "D", "perdedor"),
+                array("I", "F", "perdedor", "G", "ganador"),
+                array("J", "E", "perdedor", "H", "ganador")
+            );
+
+        foreach ($mapa as $fila) 
+        {
+            $this->ctrAsegurarSetDesdeOrigenes(
+                $idTorneo,
+                $fila[0],
+                $pool,
+                $this->ctrCargarSlot($this->ctrSacarResumenSet($idTorneo, $fila[1], $pool), $fila[2], $usuario, $torneoC, $idTorneo),
+                $this->ctrCargarSlot($this->ctrSacarResumenSet($idTorneo, $fila[3], $pool), $fila[4], $usuario, $torneoC, $idTorneo)
+            );
+        }
+    }
+
+    public function ctrAsegurarHijosTop16Jugar($idTorneo, $max, $usuario, $torneoC)
+    {
+        $salida = array("E" => "E", "F" => "F", "I" => "I", "J" => "J");
+        if ($max == 64) 
+        {
+            $salida = array("E" => "M", "F" => "N", "I" => "AB", "J" => "AC");
+        }
+
+        $poolRes = array();
+        for ($p = 1; $p <= 4; $p++) 
+        {
+            $poolRes[$p] = array(
+                "E" => $this->ctrSacarResumenSet($idTorneo, $salida["E"], $p),
+                "F" => $this->ctrSacarResumenSet($idTorneo, $salida["F"], $p),
+                "I" => $this->ctrSacarResumenSet($idTorneo, $salida["I"], $p),
+                "J" => $this->ctrSacarResumenSet($idTorneo, $salida["J"], $p)
+            );
+        }
+
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "A", 0,
+            $this->ctrCargarSlot($poolRes[1]['E'], "ganador", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($poolRes[1]['F'], "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "B", 0,
+            $this->ctrCargarSlot($poolRes[4]['E'], "ganador", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($poolRes[4]['F'], "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "C", 0,
+            $this->ctrCargarSlot($poolRes[2]['E'], "ganador", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($poolRes[2]['F'], "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "D", 0,
+            $this->ctrCargarSlot($poolRes[3]['E'], "ganador", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($poolRes[3]['F'], "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "J", 0,
+            $this->ctrCargarSlot($poolRes[4]['I'], "ganador", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($poolRes[2]['I'], "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "K", 0,
+            $this->ctrCargarSlot($poolRes[1]['I'], "ganador", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($poolRes[3]['I'], "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "L", 0,
+            $this->ctrCargarSlot($poolRes[3]['J'], "ganador", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($poolRes[1]['J'], "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "M", 0,
+            $this->ctrCargarSlot($poolRes[2]['J'], "ganador", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($poolRes[4]['J'], "ganador", $usuario, $torneoC, $idTorneo));
+
+        $finA = $this->ctrSacarResumenSet($idTorneo, "A", 0);
+        $finB = $this->ctrSacarResumenSet($idTorneo, "B", 0);
+        $finC = $this->ctrSacarResumenSet($idTorneo, "C", 0);
+        $finD = $this->ctrSacarResumenSet($idTorneo, "D", 0);
+        $finJ = $this->ctrSacarResumenSet($idTorneo, "J", 0);
+        $finK = $this->ctrSacarResumenSet($idTorneo, "K", 0);
+        $finL = $this->ctrSacarResumenSet($idTorneo, "L", 0);
+        $finM = $this->ctrSacarResumenSet($idTorneo, "M", 0);
+
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "E", 0,
+            $this->ctrCargarSlot($finA, "ganador", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($finB, "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "F", 0,
+            $this->ctrCargarSlot($finC, "ganador", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($finD, "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "N", 0,
+            $this->ctrCargarSlot($finD, "perdedor", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($finJ, "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "O", 0,
+            $this->ctrCargarSlot($finC, "perdedor", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($finK, "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "P", 0,
+            $this->ctrCargarSlot($finB, "perdedor", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($finL, "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "Q", 0,
+            $this->ctrCargarSlot($finA, "perdedor", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($finM, "ganador", $usuario, $torneoC, $idTorneo));
+
+        $finE = $this->ctrSacarResumenSet($idTorneo, "E", 0);
+        $finF = $this->ctrSacarResumenSet($idTorneo, "F", 0);
+        $finN = $this->ctrSacarResumenSet($idTorneo, "N", 0);
+        $finO = $this->ctrSacarResumenSet($idTorneo, "O", 0);
+        $finP = $this->ctrSacarResumenSet($idTorneo, "P", 0);
+        $finQ = $this->ctrSacarResumenSet($idTorneo, "Q", 0);
+
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "R", 0,
+            $this->ctrCargarSlot($finN, "ganador", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($finO, "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "S", 0,
+            $this->ctrCargarSlot($finP, "ganador", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($finQ, "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "T", 0,
+            $this->ctrCargarSlot($finE, "perdedor", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($this->ctrSacarResumenSet($idTorneo, "R", 0), "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "U", 0,
+            $this->ctrCargarSlot($finF, "perdedor", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($this->ctrSacarResumenSet($idTorneo, "S", 0), "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "V", 0,
+            $this->ctrCargarSlot($this->ctrSacarResumenSet($idTorneo, "T", 0), "ganador", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($this->ctrSacarResumenSet($idTorneo, "U", 0), "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "G", 0,
+            $this->ctrCargarSlot($finE, "ganador", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($finF, "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "W", 0,
+            $this->ctrCargarSlot($this->ctrSacarResumenSet($idTorneo, "G", 0), "perdedor", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($this->ctrSacarResumenSet($idTorneo, "V", 0), "ganador", $usuario, $torneoC, $idTorneo));
+        $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "H", 0,
+            $this->ctrCargarSlot($this->ctrSacarResumenSet($idTorneo, "G", 0), "ganador", $usuario, $torneoC, $idTorneo),
+            $this->ctrCargarSlot($this->ctrSacarResumenSet($idTorneo, "W", 0), "ganador", $usuario, $torneoC, $idTorneo));
+
+        if ($this->ctrHaceFaltaResetGrandFinal($idTorneo)) 
+        {
+            $this->ctrAsegurarSetDesdeOrigenes($idTorneo, "X", 0,
+                $this->ctrCargarSlot($this->ctrSacarResumenSet($idTorneo, "G", 0), "ganador", $usuario, $torneoC, $idTorneo),
+                $this->ctrCargarSlot($this->ctrSacarResumenSet($idTorneo, "W", 0), "ganador", $usuario, $torneoC, $idTorneo));
+        }
+    }
+
+    public function ctrAsegurarSetDesdeOrigenes($idTorneo, $letra, $pools, $slot1, $slot2)
+    {
+        if (!empty($slot1['id']) && !empty($slot2['id'])) 
+        {
+            $this->ctrCrearPartidaPreliminar($slot1['id'], $slot2['id'], $idTorneo, $letra, $pools);
+        }
     }
 
 }

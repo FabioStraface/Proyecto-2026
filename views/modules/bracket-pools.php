@@ -5,6 +5,8 @@
        un redirect con la sesion PHP todavía abierta y se queda
        cargando sin terminar. Por eso guardo, redirijo y salgo.
        ============================================================ */
+    include("jugar-post.php");
+
     if (isset($_POST['game1']) && isset($_POST['ronda_letra']) && isset($_POST['jugador1']) && isset($_POST['jugador2']))
     {
         $eliminatoriaPost = new PartidasController();
@@ -40,10 +42,10 @@
     /* Plazas vacias → NPC1, NPC2... para poder pintar el cuadro */
     $torneo->ctrRellenarConNpc($_GET['id']);
 
-    // Fechas actuales y del torneo
-    $fechaActual = date("d/m/Y");
-    $fechaInicio = date("d/m/Y", strtotime($valor['fecha_inicio']));
-    $fechaFinal = date("d/m/Y", strtotime($valor['fecha_fin']));
+    /* Comparo timestamps: d/m/Y en texto pone "15/02/2025" > "07/11/2026".
+       Si el torneo ya empezo o ya cerro, pinto el cuadro para ver el resultado. */
+    $marcaActual = time();
+    $marcaInicio = strtotime($valor['fecha_inicio']);
 
     // ABECEDARIO
     $abecedario = range('A', 'Z');
@@ -65,21 +67,14 @@
     <div class="bp-bracket-page mx-auto">
 
         <?php
-        if ($fechaInicio > $fechaActual) 
+        if ($marcaInicio > $marcaActual) 
         {
         ?>
             <H1>no estan publicados todavia</H1>
         <?php
             }
-            elseif ($fechaFinal < $fechaActual) 
-            {
-        ?>
-            <H1>ESTO ES SI ESTA COMPLETO ESTO PA EL FINAL</H1>
-        <?php
-            }
             else 
             {
-               
                 if ($valor['max_entrant'] == 32) 
                 {
                     include("bracket-pools/winners-32.php");
@@ -92,7 +87,6 @@
 
                     include("bracket-pools/loser-64.php");
                 }
-                
             }
         ?>
 

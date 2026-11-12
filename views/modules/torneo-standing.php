@@ -7,11 +7,24 @@
    ============================================================ */
 if (!function_exists("tpFotoJugador")) 
 {
+    /* Foto del jugador.jugador.img: misma carpeta que el listado Jugadores.
+       Si subieron foto al panel, tambien miro faces. Si no hay archivo, default. */
     function tpFotoJugador($img)
     {
-        $nombre = $img ? $img : "default.png";
+        $nombre = $img ? basename((string) $img) : "default.png";
+        if ($nombre == "")
+        {
+            $nombre = "default.png";
+        }
+
+        $blog = "views/assets/img/blog/".$nombre;
+        if (is_file($blog))
+        {
+            return $blog;
+        }
+
         $faces = "admin/views/images/faces/".$nombre;
-        if (is_file($faces)) 
+        if (is_file($faces))
         {
             return $faces;
         }
@@ -36,6 +49,8 @@ $tpClaseCard = $tpListaSimple ? "tp-card tp-card-lista" : "tp-card";
                     {
                 ?>
                 <span></span>
+                <!-- Hueco de la flecha vs seed (sin titulo, igual que el ranking) -->
+                <span></span>
                 <?php
                     }
                 ?>
@@ -55,7 +70,6 @@ $tpClaseCard = $tpListaSimple ? "tp-card tp-card-lista" : "tp-card";
             </div>
             <ol class="tp-stand-list" id="tp-stand-list">
                 <?php
-                    $puesto = 1;
                     foreach ($standing as $fila) 
                     {
                         $nick = htmlspecialchars((string) $fila['usuario'], ENT_QUOTES, 'UTF-8');
@@ -63,6 +77,9 @@ $tpClaseCard = $tpListaSimple ? "tp-card tp-card-lista" : "tp-card";
                         $jugados = $fila['wins'] + $fila['losses'];
                         $pct = ($jugados > 0) ? number_format(($fila['wins'] / $jugados) * 100, 2, '.', '') : "0.00";
                         $lostNicks = is_array($fila['lostTo']) ? $fila['lostTo'] : array();
+                        /* Puesto de doble eliminacion (1,2,3,4,5,5,7...) y bloques vs seed */
+                        $puesto = isset($fila['puesto']) ? (int) $fila['puesto'] : 0;
+                        $deltaSeed = isset($fila['bloques']) ? (int) $fila['bloques'] : 0;
                 ?>
                 <li class="tp-stand-row" data-nick="<?= strtolower($nick) ?>">
                     <?php
@@ -70,6 +87,26 @@ $tpClaseCard = $tpListaSimple ? "tp-card tp-card-lista" : "tp-card";
                         {
                     ?>
                     <span class="tp-rank"><?= $puesto ?></span>
+                    <span class="tp-col-mov">
+                        <?php
+                            if ($deltaSeed > 0)
+                            {
+                        ?>
+                        <span class="rk-tri rk-tri-up" title="Supera el seed por <?= $deltaSeed ?>"></span>
+                        <span class="rk-delta rk-delta-up"><?= $deltaSeed ?></span>
+                        <?php
+                            }
+                            elseif ($deltaSeed < 0)
+                            {
+                                $bajaSeed = -$deltaSeed;
+                        ?>
+                        <span class="rk-tri rk-tri-down" title="Baja respecto al seed <?= $bajaSeed ?>"></span>
+                        <span class="rk-delta rk-delta-down"><?= $bajaSeed ?></span>
+                        <?php
+                            }
+                            /* Si puesto == seed no pinto el guion del ranking */
+                        ?>
+                    </span>
                     <?php
                         }
                     ?>
@@ -102,7 +139,6 @@ $tpClaseCard = $tpListaSimple ? "tp-card tp-card-lista" : "tp-card";
                     ?>
                 </li>
                 <?php
-                        $puesto++;
                     }
                 ?>
             </ol>

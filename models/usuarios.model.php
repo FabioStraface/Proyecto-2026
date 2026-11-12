@@ -24,35 +24,82 @@ class UsuariosModel {
         return $contador;
     }
 
+    /* ============================================================
+       ¿EXISTE YA ESTE NICK?
+       Una sola fila por usuario; no se clona por temporada.
+       ============================================================ */
+    static public function mdlExisteUsuario($usuario)
+    {
+        $conexion = Conexion::conectar();
+        $sentencia = $conexion->prepare("SELECT id FROM jugador WHERE usuario = ? LIMIT 1");
+        $sentencia->execute(array($usuario));
+
+        return (bool) $sentencia->fetch();
+    }
+
     static public function mdlanadir_usu($usuario,$nombre,$apellidos,$password)
     {
         $conexion = Conexion::conectar();
-        $sql = "INSERT INTO jugador(usuario, pass, nombre, apellidos) VALUES (?, ?, ?, ?)";
+        $sql = "INSERT INTO jugador(usuario, pass, nombre, apellidos, puntuacion, img, img_equipo, id_region)
+            VALUES (?, ?, ?, ?, 0, 'default.png', 'equipo_default.svg', 1)";
         $sentencia = $conexion->prepare($sql);
         $sentencia->execute(array($usuario,$password,$nombre,$apellidos));
 
         return $sentencia;
     }
 
+    /* ============================================================
+       TOTAL DE JUGADORES HUMANOS (sin NPC ni admin)
+       Para la paginacion del listado.
+       ============================================================ */
+    static public function mdlTotalJugadoresLista()
+    {
+        $conexion = Conexion::conectar();
+        $consulta = $conexion->query("SELECT id FROM jugador
+            WHERE usuario NOT LIKE 'NPC%' AND usuario <> 'admin'");
+
+        return $consulta->rowCount();
+    }
+
+    /* ============================================================
+       LISTADO PAGINADO POR PUNTOS
+       Mas puntuacion primero; si empatan, por nick.
+       ============================================================ */
+    static public function mdlListarJugadoresPagina($inicio, $limite)
+    {
+        $inicio = (int) $inicio;
+        $limite = (int) $limite;
+        $conexion = Conexion::conectar();
+        $consulta = $conexion->query("SELECT id, usuario, puntuacion, img, nombre, apellidos
+            FROM jugador
+            WHERE usuario NOT LIKE 'NPC%' AND usuario <> 'admin'
+            ORDER BY puntuacion DESC, usuario ASC
+            LIMIT ".$inicio.",".$limite);
+
+        return $consulta->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     static public function mdlsacarIdUsu($usuario)
     {
         $conexion = Conexion::conectar();
-        $consulta = $conexion->query("SELECT * FROM jugador WHERE usuario LIKE '$usuario'");
-        $registros = $consulta->fetch();
+        $sentencia = $conexion->prepare("SELECT * FROM jugador WHERE usuario LIKE ? LIMIT 1");
+        $sentencia->execute(array($usuario));
+        $registros = $sentencia->fetch();
         $id_usu = $registros['id'];
         return $id_usu;
     }
 
     /* ============================================================
        BUSCAR JUGADOR POR NICK (para reutilizar NPC1, NPC2...)
+       El segundo parametro se ignora: ya no hay filas por ciclo.
        ============================================================ */
-    static public function mdlSacarUsuPorNick($usuario)
+    static public function mdlSacarUsuPorNick($usuario, $temporada = null)
     {
         $conexion = Conexion::conectar();
-        $consulta = $conexion->query("SELECT * FROM jugador WHERE usuario LIKE '$usuario'");
-        $registros = $consulta->fetch();
+        $sentencia = $conexion->prepare("SELECT * FROM jugador WHERE usuario LIKE ? LIMIT 1");
+        $sentencia->execute(array($usuario));
 
-        return $registros;
+        return $sentencia->fetch();
     }
 
     static public function mdlEditarUsu($tabla,$datos)
@@ -111,8 +158,8 @@ class UsuariosModel {
     static public function mdlCrearNpc($usuario)
     {
         $conexion = Conexion::conectar();
-        $sentencia = $conexion->prepare("INSERT INTO jugador(usuario, pass, nombre, apellidos, puntuacion, img, id_region)
-        VALUES (?, ?, ?, ?, 0, 'default.png', 1)");
+        $sentencia = $conexion->prepare("INSERT INTO jugador(usuario, pass, nombre, apellidos, puntuacion, img, img_equipo, id_region)
+        VALUES (?, ?, ?, ?, 0, 'default.png', 'equipo_default.svg', 1)");
         $sentencia->execute(array($usuario, $usuario, $usuario, "NPC"));
 
         return $conexion->lastInsertId();

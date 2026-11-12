@@ -15,11 +15,36 @@
     <!-- END SECTION TOP -->		
 
 <?php
+  /* ============================================================
+     LISTADO DE TORNEOS
+     Si viene region en la URL, solo enseño los de esa localidad.
+     La paginacion mantiene el mismo filtro.
+     ============================================================ */
   $pag = new PaginacionController();
-  $btn = $pag->ctrPagina("torneo","blog-sidebar",3);
-  $pagina = PaginacionModel::mdlTuPagina();
-  $valores = $pag->ctrMostrarRegistroPaginado("torneo",$pagina,3);
   $regiones = new RegionController();
+  $pagina = PaginacionModel::mdlTuPagina();
+  $idRegionFiltro = 0;
+  if (isset($_GET['region'])) 
+  {
+    $idRegionFiltro = (int) $_GET['region'];
+    $regionExiste = $regiones->ctrSacarRegion($idRegionFiltro);
+    if (!$regionExiste) 
+    {
+      $idRegionFiltro = 0;
+    }
+  }
+
+  if ($idRegionFiltro > 0) 
+  {
+    $lugarPag = "blog-sidebar&region=".$idRegionFiltro;
+    $btn = $pag->ctrPagina("torneo", $lugarPag, 3, "id_region", $idRegionFiltro);
+    $valores = $pag->ctrMostrarRegistroPaginadoYId("torneo", $pagina, 3, "id_region", $idRegionFiltro);
+  }
+  else 
+  {
+    $btn = $pag->ctrPagina("torneo","blog-sidebar",3);
+    $valores = $pag->ctrMostrarRegistroPaginado("torneo",$pagina,3);
+  }
 ?>
 
     <!-- START BLOG -->
@@ -28,6 +53,14 @@
             <div class="row">
                 <div class="col-lg-8 col-sm-12 col-xs-12">
                     <?php
+                        if (!$valores) 
+                        {
+                    ?>
+                    <p>No hay torneos en esta region.</p>
+                    <?php
+                        }
+                        else 
+                        {
                         foreach ($valores as $key => $valor) 
                         {
                         $region = $regiones->ctrSacarRegion($valor['id_region']);
@@ -46,6 +79,7 @@
                         </div>
                     </div>
                     <?php
+                        }
                         }
                     ?>		
                     <div class="row mt-5">

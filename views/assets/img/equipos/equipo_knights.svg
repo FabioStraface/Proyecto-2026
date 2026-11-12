@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path d="M32 6 L58 16 V36 C58 50 44 58 32 62 C20 58 6 50 6 36 V16 Z" fill="#7f1d1d"/>
+  <path d="M32 14 L50 22 V36 C50 46 40 52 32 56 C24 52 14 46 14 36 V22 Z" fill="#b91c1c"/>
+  <text x="32" y="40" text-anchor="middle" font-size="11" font-family="Arial" font-weight="700" fill="#fff">KN</text>
+</svg>

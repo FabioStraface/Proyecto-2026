@@ -1,40 +1,262 @@
 (function() {
-    var CHARACTERS = [
-        { id: "1", name: "Fabio", icon: "😊" },
-        { id: "2", name: "Mario", icon: "🍄" },
-        { id: "3", name: "Jonny Bravo", icon: "😎" },
-        { id: "4", name: "Agallas el perro cobarde", icon: "🐶" },
-        { id: "5", name: "Superman", icon: "🦸" },
-        { id: "6", name: "Spiderman", icon: "🕷️" },
-        { id: "7", name: "Vinicius", icon: "⚽" }
-    ];
+    /* Roster de la BD (inyectado en el modal). Si no hay pagina de reporte, array vacio. */
+    var CHARACTERS = window.ROSTER_PERSONAJES || [];
+    var rosterById = {};
+    CHARACTERS.forEach(function(c) {
+        rosterById[String(c.id)] = c;
+    });
 
     var resultModal = document.getElementById("match-modal");
     var reportModal = document.getElementById("match-report-modal");
     var reportForm = document.getElementById("match-report-form");
     var reportGames = document.getElementById("mm-report-games");
-
-    function characterOptions() {
-        return CHARACTERS.map(function(c) {
-            return '<option value="' + c.id + '" data-icon="' + c.icon + '">' + c.icon + " " + c.name + "</option>";
-        }).join("");
-    }
+    var pickerModal = document.getElementById("char-picker-modal");
+    var pickerGrid = document.getElementById("cp-grid");
+    var pickerStats = document.getElementById("cp-stats");
+    var pickerPick = document.getElementById("cp-pick");
+    var pickerFor = document.getElementById("cp-for");
+    var pickerTarget = null;
+    var pickerPendingId = "";
 
     function characterIcon(id) {
-        var found = CHARACTERS.filter(function(c) { return c.id === id; })[0];
-        return found ? found.icon : "❔";
+        var found = rosterById[String(id)];
+        return found ? found.emoji : "❔";
+    }
+
+    function characterName(id) {
+        var found = rosterById[String(id)];
+        return found ? found.nombre : "Elegir";
+    }
+
+    /* ============================================================
+       PINTAR UN SLOT DE PERSONAJE
+       Boton + hidden: el POST sigue usando gameN_p1_char / p2_char.
+       ============================================================ */
+    function pintarSlot(btn, id) {
+        var hidden = btn ? btn.parentNode.querySelector(".mm-char-id") : null;
+        var ico = btn ? btn.querySelector(".mm-char-ico") : null;
+        var label = btn ? btn.querySelector(".mm-char-label") : null;
+        var valor = id ? String(id) : "";
+
+        if (hidden) {
+            hidden.value = valor;
+        }
+        if (ico) {
+            ico.textContent = valor ? characterIcon(valor) : "❔";
+        }
+        if (label) {
+            label.textContent = valor ? characterName(valor) : "Elegir";
+        }
+        if (btn) {
+            if (valor) {
+                btn.classList.add("is-set");
+            } else {
+                btn.classList.remove("is-set");
+            }
+        }
+
+        if (!reportModal || !btn) {
+            return;
+        }
+        var faceKey = btn.getAttribute("data-face");
+        reportModal.querySelectorAll('.mm-face[data-face="' + faceKey + '"]').forEach(function(face) {
+            face.textContent = valor ? characterIcon(valor) : "❔";
+        });
+        if (btn.getAttribute("data-slot") === "p1") {
+            var h1 = reportModal.querySelector('.mm-face[data-head="p1"]');
+            if (h1) h1.textContent = valor ? characterIcon(valor) : "❔";
+        }
+        if (btn.getAttribute("data-slot") === "p2") {
+            var h2 = reportModal.querySelector('.mm-face[data-head="p2"]');
+            if (h2) h2.textContent = valor ? characterIcon(valor) : "❔";
+        }
+    }
+
+    /* +/- fijos respecto a 50 (el default de la BD). No dependen del rival. */
+    function barraStat(etiqueta, valor) {
+        var yo = parseInt(valor, 10) || 0;
+        var diff = yo - 50;
+        var ancho = Math.max(0, Math.min(100, yo));
+        var clase = "is-eq";
+        var badge = "igual";
+        if (diff > 0) {
+            clase = "is-up";
+            badge = "+" + diff + " ganas";
+        } else if (diff < 0) {
+            clase = "is-down";
+            badge = diff + " pierdes";
+        }
+
+        return '<div class="cp-bar-row ' + clase + '"><span class="cp-bar-lab">' + etiqueta + '</span><span class="cp-bar-track"><span class="cp-bar-fill" style="width:' + ancho + '%"></span></span><span class="cp-bar-num">' + yo + '</span><span class="cp-bar-badge">' + badge + "</span></div>";
+    }
+
+    /* ============================================================
+       TEXTO VS RIVAL
+       Lista en que stats este personaje gana, pierde o empata.
+       ============================================================ */
+    function textoVsRival(charData, rival) {
+        var stats = [
+            { nom: "Fuerza", yo: charData.fuerza, el: rival.fuerza },
+            { nom: "Agilidad", yo: charData.agilidad, el: rival.agilidad },
+            { nom: "Inteligencia", yo: charData.inteligencia, el: rival.inteligencia }
+        ];
+        var gana = [];
+        var pierde = [];
+        var empate = [];
+        stats.forEach(function(s) {
+            if (s.yo > s.el) {
+                gana.push(s.nom);
+            } else if (s.yo < s.el) {
+                pierde.push(s.nom);
+            } else {
+                empate.push(s.nom);
+            }
+        });
+
+        var partes = [];
+        if (gana.length) {
+            partes.push("Este personaje gana en " + gana.join(", "));
+        }
+        if (pierde.length) {
+            partes.push("pierdes en " + pierde.join(", "));
+        }
+        if (empate.length) {
+            partes.push("empate en " + empate.join(", "));
+        }
+
+        var texto = partes.join("; ") + " contra " + rival.emoji + " " + rival.nombre + ".";
+        var vsClase = "is-eq";
+        if (gana.length && !pierde.length) {
+            vsClase = "is-up";
+        } else if (pierde.length && !gana.length) {
+            vsClase = "is-down";
+        }
+
+        return { texto: texto, clase: vsClase };
+    }
+
+    function pintarStats(charData, rivalId) {
+        if (!pickerStats) {
+            return;
+        }
+        if (!charData) {
+            pickerStats.innerHTML = '<p class="cp-stats-empty">Pulsa un personaje para ver sus estadísticas base.</p>';
+            return;
+        }
+
+        var rival = rivalId ? rosterById[String(rivalId)] : null;
+        var html = '<p class="cp-stats-name">' + charData.emoji + " " + charData.nombre + "</p>";
+        html += '<div class="cp-bars">';
+        html += barraStat("Fuerza", charData.fuerza);
+        html += barraStat("Agilidad", charData.agilidad);
+        html += barraStat("Inteligencia", charData.inteligencia);
+        html += "</div>";
+
+        if (rival) {
+            var vs = textoVsRival(charData, rival);
+            html += '<p class="cp-vs ' + vs.clase + '">' + vs.texto + "</p>";
+        }
+
+        pickerStats.innerHTML = html;
+    }
+
+    /* ============================================================
+       GRID DEL ROSTER
+       Se construye una sola vez. Luego solo se marca el elegido.
+       ============================================================ */
+    function montarRoster() {
+        if (!pickerGrid || pickerGrid.childNodes.length) {
+            return;
+        }
+
+        CHARACTERS.forEach(function(c) {
+            var tile = document.createElement("button");
+            tile.type = "button";
+            tile.className = "cp-tile";
+            tile.setAttribute("data-id", String(c.id));
+
+            var emo = document.createElement("span");
+            emo.className = "cp-emoji";
+            emo.textContent = c.emoji;
+
+            var nom = document.createElement("span");
+            nom.className = "cp-name";
+            nom.textContent = c.nombre;
+
+            tile.appendChild(emo);
+            tile.appendChild(nom);
+            pickerGrid.appendChild(tile);
+        });
+    }
+
+    function marcarTile(id) {
+        if (!pickerGrid) {
+            return;
+        }
+        pickerGrid.querySelectorAll(".cp-tile").forEach(function(tile) {
+            if (tile.getAttribute("data-id") === String(id)) {
+                tile.classList.add("is-on");
+            } else {
+                tile.classList.remove("is-on");
+            }
+        });
+    }
+
+    function rivalDelSlot(btn) {
+        if (!btn || !btn.parentNode || !btn.parentNode.parentNode) {
+            return "";
+        }
+        var game = btn.parentNode.parentNode;
+        var otro = (btn.getAttribute("data-slot") === "p1") ? "p2" : "p1";
+        var hidden = game.querySelector('.mm-char-id[data-slot="' + otro + '"]');
+        return hidden ? hidden.value : "";
+    }
+
+    function abrirPicker(btn) {
+        if (!pickerModal || !btn) {
+            return;
+        }
+        pickerTarget = btn;
+        pickerPendingId = "";
+        if (pickerPick) {
+            pickerPick.disabled = true;
+        }
+        if (pickerFor) {
+            var nick = "";
+            if (reportModal) {
+                var sel = (btn.getAttribute("data-slot") === "p1") ? ".js-mr-p1" : ".js-mr-p2";
+                var el = reportModal.querySelector(sel);
+                nick = el ? el.textContent : "";
+            }
+            pickerFor.textContent = nick ? ("Personaje para " + nick) : "Selecciona personaje";
+        }
+        montarRoster();
+        marcarTile("");
+        pintarStats(null, "");
+        pickerModal.hidden = false;
+        pickerModal.classList.add("is-open");
+    }
+
+    function cerrarPicker() {
+        if (!pickerModal) {
+            return;
+        }
+        pickerModal.classList.remove("is-open");
+        pickerModal.hidden = true;
+        pickerTarget = null;
+        pickerPendingId = "";
     }
 
     function renderReportGames() {
         if (!reportGames) return;
         var html = "";
-        var opts = '<option value="">Personaje</option>' + characterOptions();
         for (var i = 1; i <= 5; i++) {
-            /* Los dos lados: select, luego icono y el nombre debajo */
             html +=
                 '<div class="mm-game mm-game-report" data-game="' + i + '">' +
                 '<div class="mm-side mm-side-l">' +
-                '<select name="game' + i + '_p1_char" class="mm-char" data-face="g' + i + '-p1" required>' + opts + "</select>" +
+                '<button type="button" class="mm-char-btn" data-face="g' + i + '-p1" data-slot="p1">' +
+                '<span class="mm-char-ico">❔</span><span class="mm-char-label">Elegir</span></button>' +
+                '<input type="hidden" name="game' + i + '_p1_char" class="mm-char-id" data-slot="p1" value="">' +
                 '<label class="mm-pick">' +
                 '<input type="radio" name="game' + i + '" value="p1" required>' +
                 '<span class="mm-face" data-face="g' + i + '-p1">❔</span>' +
@@ -43,7 +265,9 @@
                 "</div>" +
                 '<div class="mm-g-mid">Game ' + i + "</div>" +
                 '<div class="mm-side mm-side-r">' +
-                '<select name="game' + i + '_p2_char" class="mm-char" data-face="g' + i + '-p2" required>' + opts + "</select>" +
+                '<button type="button" class="mm-char-btn" data-face="g' + i + '-p2" data-slot="p2">' +
+                '<span class="mm-char-ico">❔</span><span class="mm-char-label">Elegir</span></button>' +
+                '<input type="hidden" name="game' + i + '_p2_char" class="mm-char-id" data-slot="p2" value="">' +
                 '<label class="mm-pick">' +
                 '<input type="radio" name="game' + i + '" value="p2">' +
                 '<span class="mm-face" data-face="g' + i + '-p2">❔</span>' +
@@ -53,26 +277,6 @@
                 "</div>";
         }
         reportGames.innerHTML = html;
-        reportGames.querySelectorAll(".mm-char").forEach(function(select) {
-            select.addEventListener("change", function() {
-                var key = select.getAttribute("data-face");
-                var icon = characterIcon(select.value);
-                reportGames.querySelectorAll('.mm-face[data-face="' + key + '"]').forEach(function(face) {
-                    face.textContent = icon;
-                });
-                if (select.name.indexOf("_p1_char") !== -1) {
-                    var h1 = reportModal.querySelector('.mm-face[data-head="p1"]');
-                    if (h1) h1.textContent = icon;
-                }
-                if (select.name.indexOf("_p2_char") !== -1) {
-                    var h2 = reportModal.querySelector('.mm-face[data-head="p2"]');
-                    if (h2) h2.textContent = icon;
-                }
-            });
-            select.addEventListener("click", function(e) {
-                e.stopPropagation();
-            });
-        });
     }
 
     function actualizarGames() {
@@ -87,12 +291,10 @@
             var radioP1 = game.querySelector('input[value="p1"]');
             var radioP2 = game.querySelector('input[value="p2"]');
 
-            var selects = game.querySelectorAll("select");
-
             if (!permitirSiguiente || victoriasP1 === 3 || victoriasP2 === 3) {
                 game.hidden = true;
 
-                game.querySelectorAll("input, select").forEach(function(campo) {
+                game.querySelectorAll("input, .mm-char-btn").forEach(function(campo) {
                     campo.disabled = true;
                     campo.required = false;
                 });
@@ -102,12 +304,8 @@
 
             game.hidden = false;
 
-            game.querySelectorAll("input, select").forEach(function(campo) {
+            game.querySelectorAll("input, .mm-char-btn").forEach(function(campo) {
                 campo.disabled = false;
-            });
-
-            selects.forEach(function(select) {
-                select.required = true;
             });
 
             radioP1.required = true;
@@ -122,7 +320,6 @@
 
         });
 
-        /* Tras elegir ganador, el siguiente game hereda los personajes del anterior */
         copiarPersonajesHaciaGamesNuevos();
     }
 
@@ -137,27 +334,26 @@
                 return;
             }
 
-            var selP1 = game.querySelector('select[name$="_p1_char"]');
-            var selP2 = game.querySelector('select[name$="_p2_char"]');
-            if (!selP1 || !selP2) {
+            var btnP1 = game.querySelector('.mm-char-btn[data-slot="p1"]');
+            var btnP2 = game.querySelector('.mm-char-btn[data-slot="p2"]');
+            var hidP1 = game.querySelector('.mm-char-id[data-slot="p1"]');
+            var hidP2 = game.querySelector('.mm-char-id[data-slot="p2"]');
+            if (!hidP1 || !hidP2) {
                 return;
             }
 
-            /* Solo relleno si este game aún no tiene personaje (no piso lo que ya eligió) */
-            if (!selP1.value && ultimoP1) {
-                selP1.value = ultimoP1;
-                selP1.dispatchEvent(new Event("change", { bubbles: true }));
+            if (!hidP1.value && ultimoP1) {
+                pintarSlot(btnP1, ultimoP1);
             }
-            if (!selP2.value && ultimoP2) {
-                selP2.value = ultimoP2;
-                selP2.dispatchEvent(new Event("change", { bubbles: true }));
+            if (!hidP2.value && ultimoP2) {
+                pintarSlot(btnP2, ultimoP2);
             }
 
-            if (selP1.value) {
-                ultimoP1 = selP1.value;
+            if (hidP1.value) {
+                ultimoP1 = hidP1.value;
             }
-            if (selP2.value) {
-                ultimoP2 = selP2.value;
+            if (hidP2.value) {
+                ultimoP2 = hidP2.value;
             }
         });
     }
@@ -177,6 +373,7 @@
     }
 
     function closeAll() {
+        cerrarPicker();
         closeOverlay(resultModal);
         closeOverlay(reportModal);
     }
@@ -234,7 +431,6 @@
 
     function openResult(link) {
 
-        // COMPROBAR SI EL USUARIO ESTÁ LOGUEADO
         if (!usuarioLogueado) {
             window.location.href = "login";
             return;
@@ -274,13 +470,13 @@
 
     function openReport(link) {
 
-        // COMPROBAR SI EL USUARIO ESTÁ LOGUEADO
         if (!usuarioLogueado) {
             window.location.href = "login";
             return;
         }
 
         if (!reportModal) return;
+        cerrarPicker();
         reportModal.querySelector(".mm-round").textContent = link.getAttribute("data-round") || "";
         fillNames(reportModal, ".js-mr-p1", link.getAttribute("data-p1") || "");
         fillNames(reportModal, ".js-mr-p2", link.getAttribute("data-p2") || "");
@@ -297,6 +493,9 @@
         reportModal.querySelectorAll(".mm-face[data-face], .mm-face[data-head]").forEach(function(face) {
             face.textContent = "❔";
         });
+        reportGames.querySelectorAll(".mm-char-btn").forEach(function(btn) {
+            pintarSlot(btn, "");
+        });
         preseleccionarPersonajes(link.getAttribute("data-char1"), link.getAttribute("data-char2"));
         openOverlay(reportModal);
     }
@@ -304,20 +503,18 @@
     function preseleccionarPersonajes(char1, char2) {
         if (!reportGames) return;
 
-        var selP1 = reportGames.querySelector('select[name="game1_p1_char"]');
-        var selP2 = reportGames.querySelector('select[name="game1_p2_char"]');
-
-        if (selP1 && char1) {
-            selP1.value = char1;
-            selP1.dispatchEvent(new Event("change", { bubbles: true }));
+        var btnP1 = reportGames.querySelector('.mm-char-btn[data-slot="p1"]');
+        var btnP2 = reportGames.querySelector('.mm-char-btn[data-slot="p2"]');
+        if (btnP1 && char1) {
+            pintarSlot(btnP1, char1);
         }
-        if (selP2 && char2) {
-            selP2.value = char2;
-            selP2.dispatchEvent(new Event("change", { bubbles: true }));
+        if (btnP2 && char2) {
+            pintarSlot(btnP2, char2);
         }
     }
 
     renderReportGames();
+    montarRoster();
 
     if (reportGames) {
         reportGames.addEventListener("change", function(e) {
@@ -326,7 +523,54 @@
             }
         });
 
+        reportGames.addEventListener("click", function(e) {
+            var btn = e.target.closest(".mm-char-btn");
+            if (!btn || btn.disabled) {
+                return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            abrirPicker(btn);
+        });
+
         actualizarGames();
+    }
+
+    if (pickerGrid) {
+        pickerGrid.addEventListener("click", function(e) {
+            var tile = e.target.closest(".cp-tile");
+            if (!tile) {
+                return;
+            }
+            pickerPendingId = tile.getAttribute("data-id") || "";
+            marcarTile(pickerPendingId);
+            pintarStats(rosterById[pickerPendingId], rivalDelSlot(pickerTarget));
+            if (pickerPick) {
+                pickerPick.disabled = !pickerPendingId;
+            }
+        });
+    }
+
+    if (pickerPick) {
+        pickerPick.addEventListener("click", function() {
+            if (!pickerTarget || !pickerPendingId) {
+                return;
+            }
+            pintarSlot(pickerTarget, pickerPendingId);
+            cerrarPicker();
+        });
+    }
+
+    var cpClose = document.getElementById("cp-close");
+    if (cpClose) {
+        cpClose.addEventListener("click", cerrarPicker);
+    }
+    if (pickerModal) {
+        pickerModal.addEventListener("click", function(e) {
+            if (e.target === pickerModal) {
+                cerrarPicker();
+            }
+        });
     }
 
     document.querySelectorAll(".js-match-modal").forEach(function(link) {
@@ -352,7 +596,14 @@
     });
 
     document.addEventListener("keydown", function(e) {
-        if (e.key === "Escape") closeAll();
+        if (e.key !== "Escape") {
+            return;
+        }
+        if (pickerModal && pickerModal.classList.contains("is-open")) {
+            cerrarPicker();
+            return;
+        }
+        closeAll();
     });
 
     if (reportForm) {
@@ -360,12 +611,22 @@
 
             var victoriasP1 = 0;
             var victoriasP2 = 0;
+            var faltanChars = false;
 
             reportGames.querySelectorAll(".mm-game-report").forEach(function(game) {
+                if (game.hidden) {
+                    return;
+                }
 
                 var ganador = game.querySelector('input[type="radio"]:checked');
+                var c1 = game.querySelector('.mm-char-id[data-slot="p1"]');
+                var c2 = game.querySelector('.mm-char-id[data-slot="p2"]');
 
-                if (ganador && !game.hidden) {
+                if (!c1 || !c1.value || !c2 || !c2.value) {
+                    faltanChars = true;
+                }
+
+                if (ganador) {
                     if (ganador.value === "p1") {
                         victoriasP1++;
                     } else {
@@ -375,13 +636,17 @@
 
             });
 
+            if (faltanChars) {
+                e.preventDefault();
+                alert("Elige el personaje de cada jugador en todos los games.");
+                return;
+            }
+
             if (victoriasP1 !== 3 && victoriasP2 !== 3) {
                 e.preventDefault();
                 alert("Debes completar el enfrentamiento hasta que un jugador consiga 3 victorias.");
                 return;
             }
-
-            // Si hay 3 victorias, el POST se envía normalmente.
         });
     }
 
@@ -471,4 +736,29 @@
             });
         }
     }
+})();
+
+/* ============================================================
+   TRANSICION JUGAR
+   Tras recargar con anim=1 elijo al azar espadas o castillos.
+   La URL del proyecto no usa ?query, mira el href entero.
+   ============================================================ */
+(function() {
+    if (window.location.href.indexOf("anim=1") === -1) {
+        return;
+    }
+
+    var capa = document.getElementById("jugar-anim");
+    if (!capa) {
+        return;
+    }
+
+    var castillos = Math.random() < 0.5;
+    var modo = castillos ? "is-castles" : "is-swords";
+    var duracion = castillos ? 2800 : 2200;
+
+    capa.classList.add("is-open", modo);
+    window.setTimeout(function() {
+        capa.classList.remove("is-open", "is-swords", "is-castles");
+    }, duracion);
 })();

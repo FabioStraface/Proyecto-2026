@@ -27,10 +27,13 @@
     $jugadoresTop16 = $eliminatoria->ctrSacarJugadoresTop16($_GET['id'], $torneo);
     $hayTop16Completo = (count($jugadoresTop16) == 16);
 
-    // Fechas actuales y del torneo
+    /* Instancias reales para el badge (no comparo dia/mes como texto). */
+    $marcaActual = time();
+    $marcaInicio = strtotime($valor['fecha_inicio']);
+    $marcaFin = strtotime($valor['fecha_fin']);
     $fechaActual = date("d/m/Y");
-    $fechaInicio = date("d/m/Y", strtotime($valor['fecha_inicio']));
-    $fechaFinal = date("d/m/Y", strtotime($valor['fecha_fin']));
+    $fechaInicio = date("d/m/Y", $marcaInicio);
+    $fechaFinal = date("d/m/Y", $marcaFin);
 
     //Sacar Seeding del torneo
     $seeds = $torneo->ctrSacarSeeding($_GET['id']);
@@ -55,13 +58,13 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <h2 class="m-0 font-sans text-[22px] leading-tight font-bold text-gray-900">Bracket Pools</h2>
                         <?php
-                            if ($fechaInicio > $fechaActual) 
+                            if ($marcaInicio > $marcaActual) 
                             {
                         ?>
                         <span class="rounded bg-gray-500 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">Sin iniciar</span>
                         <?php
                             }
-                            elseif ($fechaFinal < $fechaActual) 
+                            elseif ($marcaFin < $marcaActual) 
                             {
                         ?>
                         <span class="rounded bg-gray-500 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">Completado</span>

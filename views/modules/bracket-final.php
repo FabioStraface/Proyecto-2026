@@ -3,6 +3,8 @@
        REPORTAR DE LA BRACKET FINAL
        Los sets de la final se guardan con pools = 0.
        ============================================================ */
+    include("jugar-post.php");
+
     if (isset($_POST['game1']) && isset($_POST['ronda_letra']) && isset($_POST['jugador1']) && isset($_POST['jugador2']))
     {
         $eliminatoriaPost = new PartidasController();
@@ -36,8 +38,11 @@
     $valor = $torneo->ctrSacarTorneo($_GET['id']);
     $torneo->ctrRellenarConNpc($_GET['id']);
 
+    /* Timestamps: un torneo cerrado de 2025 no puede ocultarse por comparar d/m/Y. */
+    $marcaActual = time();
+    $marcaInicio = strtotime($valor['fecha_inicio']);
     $fechaActual = date("d/m/Y");
-    $fechaInicio = date("d/m/Y", strtotime($valor['fecha_inicio']));
+    $fechaInicio = date("d/m/Y", $marcaInicio);
     $fechaFinal = date("d/m/Y", strtotime($valor['fecha_fin']));
 
     include("torneo-nav.php");
@@ -47,7 +52,7 @@
     <div class="bp-bracket-page mx-auto">
 
         <?php
-        if ($fechaInicio > $fechaActual) 
+        if ($marcaInicio > $marcaActual) 
         {
         ?>
             <H1>no estan publicados todavia</H1>

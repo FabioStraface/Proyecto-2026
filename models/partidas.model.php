@@ -193,7 +193,7 @@ class PartidasModel{
     public static function mdlSacarGamesTorneo($tabla, $idTorneo)
     {
         $conexion = Conexion::conectar();
-        $consulta = $conexion->query("SELECT id, ronda, pools, id_jugador1, id_jugador2, ganador FROM $tabla WHERE
+        $consulta = $conexion->query("SELECT id, ronda, pools, id_jugador1, id_personaje1, id_jugador2, id_personaje2, ganador FROM $tabla WHERE
         id_torneo LIKE '$idTorneo' AND
         game IS NOT NULL
         ORDER BY id ASC");

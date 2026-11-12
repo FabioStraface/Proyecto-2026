@@ -142,7 +142,7 @@ class TorneoModel{
     {
         $conexion = Conexion::conectar();
         /* fecha_inscripcion sale con el inscrito para ordenar Participantes */
-        $consulta = $conexion->query("SELECT tj.id_jugador, tj.seed, tj.fecha_inscripcion, j.usuario, j.img, COALESCE(j.puntuacion, 0) AS pts FROM torneo_jugador tj
+        $consulta = $conexion->query("SELECT tj.id_jugador, tj.seed, tj.fecha_inscripcion, j.usuario, j.img, j.id_region, COALESCE(j.puntuacion, 0) AS pts FROM torneo_jugador tj
         INNER JOIN jugador j ON j.id = tj.id_jugador
         WHERE tj.id_torneos LIKE '$idTorneo'");
         $registros = $consulta->fetchAll(PDO::FETCH_ASSOC);

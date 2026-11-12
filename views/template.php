@@ -1,11 +1,16 @@
 <?php
+	$cierreTemp = new TemporadaController();
+	$cierreTemp->ctrCerrarTemporadasPendientes();
+
 	if (isset($_GET['ruta'])) 
 	{
 		if ($_GET['ruta'] == 'inicio' ||
 			$_GET['ruta'] == 'about' ||
 			$_GET['ruta'] == 'servicios' ||
 			$_GET['ruta'] == 'serv-ind' ||
+			$_GET['ruta'] == 'jugadores' ||
 			$_GET['ruta'] == 'casoestudio' ||
+			$_GET['ruta'] == 'rankings' ||
             $_GET['ruta'] == 'porfolio' ||
             $_GET['ruta'] == 'porfolio-ind' ||
             $_GET['ruta'] == 'porfolio-gal' ||
@@ -23,9 +28,15 @@
 			$_GET['ruta'] == 'bracket-final' ||
 			$_GET['ruta'] == 'torneo-participantes' ||
 			$_GET['ruta'] == 'torneo-posicionamiento' ||
+			$_GET['ruta'] == 'perfil' ||
 			$_GET['ruta'] == 'logout') {
 			
-			include ('modules/'.$_GET['ruta'].'.php');
+			$archivoRuta = $_GET['ruta'];
+			if ($archivoRuta == 'casoestudio') 
+			{
+				$archivoRuta = 'rankings';
+			}
+			include ('modules/'.$archivoRuta.'.php');
 
 			include("modules/footer.php");
 		}

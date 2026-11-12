@@ -115,4 +115,16 @@ class PaginacionModel{
         $total = $registros->rowCount();
         return $total;
     }
+
+    /* ============================================================
+       TOTAL CON FILTRO (ej. torneos de una region)
+       Mismo recuento que Total_registros pero con WHERE.
+       ============================================================ */
+    public static function Total_registrosConFiltro($tabla,$campo,$id)
+    {
+        $conexion = Conexion::conectar();
+        $consulta = $conexion->query("SELECT SQL_CALC_FOUND_ROWS * FROM $tabla WHERE $campo LIKE '$id'");
+        $total = $consulta->rowCount();
+        return $total;
+    }
 }
