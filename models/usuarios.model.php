@@ -18,7 +18,8 @@ class UsuariosModel {
     static public function mdlsacar_num_usuario($usuario,$password)
     {
         $conexion = Conexion::conectar();
-        $consulta = $conexion->query("SELECT usuario FROM jugador WHERE usuario='$usuario' AND pass='$password'");
+        $consulta = $conexion->query("SELECT usuario FROM jugador WHERE usuario='$usuario' AND pass='$password'
+            AND LOWER(apellidos) <> 'npc'");
         $contador = $consulta->rowCount();
 
         return $contador;
@@ -56,7 +57,8 @@ class UsuariosModel {
     {
         $conexion = Conexion::conectar();
         $consulta = $conexion->query("SELECT id FROM jugador
-            WHERE usuario NOT LIKE 'NPC%' AND usuario <> 'admin'");
+            WHERE usuario NOT LIKE 'NPC%' AND usuario <> 'admin'
+            AND LOWER(apellidos) <> 'npc'");
 
         return $consulta->rowCount();
     }
@@ -73,6 +75,7 @@ class UsuariosModel {
         $consulta = $conexion->query("SELECT id, usuario, puntuacion, img, nombre, apellidos
             FROM jugador
             WHERE usuario NOT LIKE 'NPC%' AND usuario <> 'admin'
+            AND LOWER(apellidos) <> 'npc'
             ORDER BY puntuacion DESC, usuario ASC
             LIMIT ".$inicio.",".$limite);
 
@@ -100,6 +103,45 @@ class UsuariosModel {
         $sentencia->execute(array($usuario));
 
         return $sentencia->fetch();
+    }
+
+    /* ============================================================
+       NICK YA USADO POR OTRO JUGADOR
+       Al editar perfil no se cuenta el propio id.
+       ============================================================ */
+    static public function mdlNickOcupado($usuario, $idExcepto)
+    {
+        $conexion = Conexion::conectar();
+        $sentencia = $conexion->prepare("SELECT id FROM jugador WHERE usuario = ? AND id <> ? LIMIT 1");
+        $sentencia->execute(array($usuario, (int) $idExcepto));
+
+        return (bool) $sentencia->fetch();
+    }
+
+    /* ============================================================
+       GUARDAR DATOS DEL PERFIL
+       pass e img vacios = no se tocan.
+       ============================================================ */
+    static public function mdlActualizarPerfil($id, $usuario, $nombre, $apellidos, $idRegion, $pass, $img)
+    {
+        $sql = "UPDATE jugador SET usuario = ?, nombre = ?, apellidos = ?, id_region = ?";
+        $params = array($usuario, $nombre, $apellidos, (int) $idRegion);
+        if ($pass !== "")
+        {
+            $sql .= ", pass = ?";
+            $params[] = $pass;
+        }
+        if ($img !== "")
+        {
+            $sql .= ", img = ?";
+            $params[] = $img;
+        }
+        $sql .= " WHERE id = ?";
+        $params[] = (int) $id;
+        $conexion = Conexion::conectar();
+        $sentencia = $conexion->prepare($sql);
+
+        return $sentencia->execute($params);
     }
 
     static public function mdlEditarUsu($tabla,$datos)
@@ -166,6 +208,93 @@ class UsuariosModel {
 
         $sentencia->close();
         $sentencia = null;
+    }
+
+    /* ============================================================
+       ORGANIZADOR: TABLA torneo_organizador
+       El mismo jugador (una sola fila) puede estar en varios
+       torneos. El rol no vive en jugador.
+       ============================================================ */
+    public static function mdlEsOrganizadorTorneo($idJugador, $idTorneo)
+    {
+        $conexion = Conexion::conectar();
+        $sentencia = $conexion->prepare("SELECT id_jugador FROM torneo_organizador
+            WHERE id_jugador = ? AND id_torneo = ? LIMIT 1");
+        $sentencia->execute(array((int) $idJugador, (int) $idTorneo));
+
+        return (bool) $sentencia->fetch();
+    }
+
+    /* Un id de torneo que organice (el admin muestra uno en el desplegable). */
+    public static function mdlPrimerTorneoQueOrganiza($idJugador)
+    {
+        $conexion = Conexion::conectar();
+        $sentencia = $conexion->prepare("SELECT id_torneo FROM torneo_organizador
+            WHERE id_jugador = ? ORDER BY id_torneo ASC LIMIT 1");
+        $sentencia->execute(array((int) $idJugador));
+        $fila = $sentencia->fetch(PDO::FETCH_ASSOC);
+
+        return $fila ? (int) $fila["id_torneo"] : 0;
+    }
+
+    /* Alta del rol en este torneo. No duplica el jugador. */
+    public static function mdlPonerOrganizador($idJugador, $idTorneo)
+    {
+        $conexion = Conexion::conectar();
+        $alta = $conexion->prepare("INSERT IGNORE INTO torneo_organizador (id_torneo, id_jugador) VALUES (?, ?)");
+
+        return $alta->execute(array((int) $idTorneo, (int) $idJugador));
+    }
+
+    /* Quita el rol solo en este torneo. */
+    public static function mdlQuitarOrganizador($idJugador, $idTorneo)
+    {
+        $conexion = Conexion::conectar();
+        $baja = $conexion->prepare("DELETE FROM torneo_organizador WHERE id_torneo = ? AND id_jugador = ?");
+
+        return $baja->execute(array((int) $idTorneo, (int) $idJugador));
+    }
+
+    /* Admin: un solo torneo en el desplegable. Sustituye las filas de ese jugador. */
+    public static function mdlFijarOrganizadorUnico($idJugador, $idTorneo)
+    {
+        $idJugador = (int) $idJugador;
+        $idTorneo = (int) $idTorneo;
+        $conexion = Conexion::conectar();
+        $borrar = $conexion->prepare("DELETE FROM torneo_organizador WHERE id_jugador = ?");
+        $borrar->execute(array($idJugador));
+        if ($idTorneo > 0)
+        {
+            $alta = $conexion->prepare("INSERT IGNORE INTO torneo_organizador (id_torneo, id_jugador) VALUES (?, ?)");
+            $alta->execute(array($idTorneo, $idJugador));
+        }
+
+        return true;
+    }
+
+    /* Al cerrar o borrar el torneo: nadie organiza ya ese evento. */
+    public static function mdlLimpiarOrganizadoresDeTorneo($idTorneo)
+    {
+        $conexion = Conexion::conectar();
+        $baja = $conexion->prepare("DELETE FROM torneo_organizador WHERE id_torneo = ?");
+
+        return $baja->execute(array((int) $idTorneo));
+    }
+
+    /* Ids de jugadores que organizan este torneo. */
+    public static function mdlIdsOrganizadoresTorneo($idTorneo)
+    {
+        $idTorneo = (int) $idTorneo;
+        $conexion = Conexion::conectar();
+        $sentencia = $conexion->prepare("SELECT id_jugador AS id FROM torneo_organizador WHERE id_torneo = ?");
+        $sentencia->execute(array($idTorneo));
+        $ids = array();
+        foreach ($sentencia->fetchAll(PDO::FETCH_ASSOC) as $fila)
+        {
+            $ids[(int) $fila["id"]] = true;
+        }
+
+        return $ids;
     }
 
 }

@@ -33,7 +33,7 @@
             headNick.textContent = origen.getAttribute("data-nick") || "Jugador";
         }
         if (headLink) {
-            headLink.href = "perfil&id=" + id;
+            headLink.href = "perfil/" + id;
         }
         if (headChar) {
             headChar.textContent = origen.getAttribute("data-char") || "❔";

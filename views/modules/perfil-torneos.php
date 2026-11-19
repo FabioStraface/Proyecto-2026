@@ -38,7 +38,7 @@ $puestoRankPf = $perfil['puestoRank'];
             <li class="pf-ev">
                 <div class="pf-ev-top">
                 <!-- Nombre e imagen: van a la pagina del torneo -->
-                <a class="pf-ev-go" href="blog-single&id=<?php echo (int) $ev['id_torneo']; ?>">
+                <a class="pf-ev-go" href="<?php echo Ruta::url('torneo', (int) $ev['id_torneo']); ?>">
                     <img class="pf-ev-img" src="<?php echo $srcImg; ?>" alt="">
                     <span class="pf-ev-meta">
                         <strong><?php echo htmlspecialchars($ev['nombre']); ?></strong>

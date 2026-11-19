@@ -1,7 +1,9 @@
 <?php
 /* ============================================================
    LISTA DE BARRAS DE USO DE PERSONAJE
-   El mas usado llena el 100%; el resto es proporcional.
+   El ancho es el % real de partidas (77% de games = barra al 77%).
+   El recuento va a la derecha del track, no dentro de la barra,
+   para que quepa aunque el fill sea corto.
    ============================================================ */
 if (empty($usoPintar['lista']))
 {
@@ -19,8 +21,8 @@ else
     <div class="pf-uso-track">
         <div class="pf-uso-fill" style="width: <?php echo (int) $uso['ancho']; ?>%">
             <span class="pf-uso-pct"><?php echo (int) $uso['pct']; ?>%</span>
-            <span class="pf-uso-games"><?php echo (int) $uso['games']; ?> partidas</span>
         </div>
+        <span class="pf-uso-games"><?php echo (int) $uso['games']; ?> partidas</span>
     </div>
 </div>
 <?php

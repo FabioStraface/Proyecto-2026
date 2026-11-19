@@ -74,7 +74,7 @@
                     $numT = (int) $numT;
                     $claseOn = ($numT == $temporadaVista) ? " is-on" : "";
                 ?>
-                <a class="rk-tab<?php echo $claseOn; ?>" href="rankings&temporada=<?php echo $numT; ?>">T<?php echo $numT; ?></a>
+                <a class="rk-tab<?php echo $claseOn; ?>" href="<?php echo Ruta::url('rankings', 0, array('temporada' => $numT)); ?>">T<?php echo $numT; ?></a>
                 <?php
                 }
                 ?>
@@ -133,7 +133,7 @@
                 <img class="rk-team" src="<?php echo htmlspecialchars($srcEquipo); ?>" alt="Equipo">
 
                 <!-- Nick: abre el perfil de ese jugador -->
-                <a class="rk-name" href="perfil&id=<?php echo (int) $fila['id']; ?>"><?php echo htmlspecialchars(strtoupper($fila['usuario'])); ?></a>
+                <a class="rk-name" href="<?php echo Ruta::url('perfil', (int) $fila['id']); ?>"><?php echo htmlspecialchars(strtoupper($fila['usuario'])); ?></a>
 
                 <span class="rk-char" title="<?php echo $pj ? htmlspecialchars($pj['nombre']) : ''; ?>">
                     <?php echo $pj ? $pj['emoji'] : ''; ?>

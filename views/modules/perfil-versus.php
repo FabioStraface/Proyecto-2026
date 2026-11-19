@@ -31,7 +31,7 @@ $versusPf = $perfil['versus'];
                 <span class="pf-vs-dot <?php echo $claseDot; ?>"></span>
                 <h3 class="pf-vs-score"><?php echo (int) $vs['setsW']; ?>–<?php echo (int) $vs['setsL']; ?> vs</h3>
                 <!-- Nick del rival: abre su perfil -->
-                <a class="pf-vs-nick" href="perfil&id=<?php echo (int) $vs['id']; ?>"><?php echo htmlspecialchars($vs['usuario']); ?></a>
+                <a class="pf-vs-nick" href="<?php echo Ruta::url('perfil', (int) $vs['id']); ?>"><?php echo htmlspecialchars($vs['usuario']); ?></a>
             </header>
             <div class="pf-vs-body">
                 <!-- Anillo: is-full pinta azul cerrado, sin el hueco del 100% -->

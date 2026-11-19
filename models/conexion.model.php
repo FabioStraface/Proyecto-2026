@@ -1,18 +1,30 @@
 <?php
-  
-  class Conexion{
+
+class Conexion {
+
+    /* Una sola conexion por peticion: cada query reutiliza el mismo PDO. */
+    private static $pdo = null;
+
     public static function conectar()
     {
-        try {
-            /* utf8mb4: los emoji de personaje son 4 bytes; utf8 los pintaba como ? */
+        if (self::$pdo instanceof PDO)
+        {
+            return self::$pdo;
+        }
+
+        try
+        {
+            /* charset en el DSN: no hace falta SET NAMES en cada connect. */
             $dns = "mysql:host=localhost;dbname=torneos;charset=utf8mb4";
-            $conexion = new PDO($dns, "root", "");
-            $conexion->exec("SET NAMES utf8mb4");
-        } catch (PDOException $e) 
+            self::$pdo = new PDO($dns, "root", "");
+            self::$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_SILENT);
+        }
+        catch (PDOException $e)
         {
             echo $e->getMessage();
             exit;
         }
-        return $conexion;
+
+        return self::$pdo;
     }
 }

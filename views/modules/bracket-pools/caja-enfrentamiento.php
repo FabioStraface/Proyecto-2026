@@ -31,7 +31,7 @@ if (!isset($cajaPools))
 if (!isset($cajaTop16Href)) 
 {
     $poolEnlace = isset($_GET['pool']) ? (int) $_GET['pool'] : 1;
-    $cajaTop16Href = "bracket-final&id=".(int) $_GET['id']."&pool=".$poolEnlace;
+    $cajaTop16Href = Ruta::url("bracket-final", (int) $_GET['id']);
 }
 
 /* Pills a la izquierda: de qué bracket viene cada lado.
@@ -59,7 +59,7 @@ if (!empty($cajaFeed1) || !empty($cajaFeed2))
             if ($poolFeed > 0 && $idTorneoFeed > 0) 
             {
         ?>
-        <a class="bp-pill" href="bracket-pools&id=<?= $idTorneoFeed ?>&pool=<?= $poolFeed ?>"><?= $textoFeedSafe ?></a>
+        <a class="bp-pill" href="<?= Ruta::url('bracket-pools', $idTorneoFeed, array('pool' => $poolFeed)) ?>"><?= $textoFeedSafe ?></a>
         <?php
             }
             else 
@@ -115,6 +115,16 @@ if (!empty($cajaFeed1) || !empty($cajaFeed2))
         $claseSc1 = ($wins1 > $wins2) ? 'bp-sc bp-win' : 'bp-sc bp-lose';
         $claseSc2 = ($wins2 > $wins1) ? 'bp-sc bp-win' : 'bp-sc bp-lose';
         $gamesAttr = htmlspecialchars($cajaResumen['games_attr'], ENT_QUOTES, 'UTF-8');
+        /* Hijos reportados o torneo cerrado: no se borra y el ganador queda fijo
+           (cerrado = todos los ganadores, tambien Grand Final H y reset X). */
+        $cajaHijosRep = false;
+        $cajaTorneoCerrado = isset($valor) && !empty($valor['estado']);
+        if (isset($eliminatoria) && isset($_GET['id']))
+        {
+            $cajaHijosRep = $eliminatoria->ctrSetTieneHijosReportados($_GET['id'], $cajaLetra, $cajaPools);
+        }
+        $cajaLockGanador = $cajaHijosRep || $cajaTorneoCerrado;
+        $cajaPuedeBorrar = !$cajaHijosRep && !$cajaTorneoCerrado;
 
         /* Record de sets hasta ESTE cuadro (incluido), no el total final */
         $record1 = "";
@@ -138,7 +148,13 @@ if (!empty($cajaFeed1) || !empty($cajaFeed2))
         data-rec2="<?= htmlspecialchars($record2, ENT_QUOTES, 'UTF-8') ?>"
         data-ico1="<?= htmlspecialchars($icono1, ENT_QUOTES, 'UTF-8') ?>"
         data-ico2="<?= htmlspecialchars($icono2, ENT_QUOTES, 'UTF-8') ?>"
-        data-games="<?= $gamesAttr ?>">
+        data-games="<?= $gamesAttr ?>"
+        data-ronda="<?= htmlspecialchars($cajaLetra, ENT_QUOTES, 'UTF-8') ?>"
+        data-pools="<?= (int) $cajaPools ?>"
+        data-j1="<?= (int) $cajaId1 ?>"
+        data-j2="<?= (int) $cajaId2 ?>"
+        data-lock-winner="<?= $cajaLockGanador ? '1' : '0' ?>"
+        data-can-delete="<?= $cajaPuedeBorrar ? '1' : '0' ?>">
         <div class="bp-row border-b border-gray-100">
             <span class="bp-seed"><?= (int) $cajaSeed1 ?></span>
             <span class="<?= $claseNom1 ?>"><?= $cajaNom1Safe ?></span>

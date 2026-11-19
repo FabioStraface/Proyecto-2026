@@ -247,14 +247,10 @@ class PerfilController {
             array_multisort($porGames, SORT_DESC, $porId, SORT_ASC, $lista);
         }
 
-        $max = 0;
-        if ($lista)
-        {
-            $max = (int) $lista[0]['games'];
-        }
+        /* Ancho de barra = porcentaje real de games, no relativo al primero. */
         foreach ($lista as $i => $fila)
         {
-            $lista[$i]['ancho'] = ($max > 0) ? round(($fila['games'] / $max) * 100) : 0;
+            $lista[$i]['ancho'] = (int) $fila['pct'];
         }
 
         return array("total" => $total, "lista" => $lista);

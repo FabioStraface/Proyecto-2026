@@ -14,6 +14,7 @@ SET time_zone = "+00:00";
 
 DROP TABLE IF EXISTS `partidas`;
 DROP TABLE IF EXISTS `torneo_jugador`;
+DROP TABLE IF EXISTS `torneo_organizador`;
 DROP TABLE IF EXISTS `torneo`;
 DROP TABLE IF EXISTS `ranking`;
 DROP TABLE IF EXISTS `jugador`;
@@ -377,7 +378,6 @@ INSERT INTO `ranking` (`id`, `puntuacion`, `temporada`, `id_jugador`) VALUES
 CREATE TABLE `torneo` (
  `id_torneo` int(5) NOT NULL PRIMARY KEY AUTO_INCREMENT,
  `nombre` VARCHAR(150) NOT NULL,
- `lugar` varchar(150) NOT NULL,
  `descripcion` TEXT NOT NULL,
  `fecha_inicio` DATETIME NOT NULL,
  `fecha_fin` DATETIME NOT NULL,
@@ -391,23 +391,23 @@ CREATE TABLE `torneo` (
   CONSTRAINT fk_region_torneo FOREIGN KEY (id_region) REFERENCES region(id) ON DELETE restrict ON UPDATE cascade,
   CONSTRAINT fk_jugador_torneo FOREIGN KEY (id_usuario) REFERENCES jugador(id) ON DELETE restrict ON UPDATE cascade
 );
-INSERT INTO `torneo` (`id_torneo`, `nombre`, `lugar`, `descripcion`, `fecha_inicio`, `fecha_fin`, `img`, `max_entrant`, `estado`,`id_ranking`, `id_region`, `id_usuario`) VALUES
-(1, 'Circuito Nacional', 'Sevilla', 'Primera parada del circuito. Cuadro de 32 con 4 pools y Top 16.', '2025-02-15 10:00:00', '2025-02-16 21:00:00', '2.jpg', 32, 1, 1, 2, 2),
-(2, 'Copa Interregional', 'Madrid', 'Open de 64: 4 pools de 16 y Top 16 final.', '2025-04-12 10:00:00', '2025-04-13 21:00:00', '3.jpg', 64, 1, 2, 3, 2),
-(3, 'Open de Primavera', 'Barcelona', 'Open de primavera, cuadro de 32.', '2025-06-08 10:00:00', '2025-06-09 21:00:00', '1.jpg', 32, 1, 3, 4, 2),
-(4, 'Liga de Verano', 'Valencia', 'Liga estival con 64 inscritos.', '2025-08-16 10:00:00', '2025-08-17 21:00:00', '2.jpg', 64, 1, 4, 6, 2),
-(5, 'Trofeo Autonomico', 'Malaga', 'Trofeo autonomico de 32 plazas.', '2025-10-11 10:00:00', '2025-10-12 21:00:00', '3.jpg', 32, 1, 5, 5, 2),
-(6, 'Copa de Otono', 'Murcia', 'Copa de otono, cuadro de 64.', '2025-12-06 10:00:00', '2025-12-07 21:00:00', '1.jpg', 64, 1, 6, 7, 2),
-(7, 'Open Invernal', 'Huelva', 'Open invernal de 32.', '2026-02-14 10:00:00', '2026-02-15 21:00:00', '2.jpg', 32, 1, 7, 1, 2),
-(8, 'Challenger Nacional', 'Cadiz', 'Challenger nacional de 64.', '2026-04-11 10:00:00', '2026-04-12 21:00:00', '3.jpg', 64, 1, 8, 8, 2),
-(9, 'Masters de Primavera', 'Sevilla', 'Masters de 32 con el mejor nivel del semestre.', '2026-06-07 10:00:00', '2026-06-08 21:00:00', '1.jpg', 32, 1, 9, 2, 2),
-(10, 'Copa del Circuito', 'Madrid', 'Copa del circuito, 64 jugadores.', '2026-07-18 10:00:00', '2026-07-19 21:00:00', '2.jpg', 64, 1, 10, 3, 2),
-(11, 'Open de Final de Verano', 'Barcelona', 'Open de 32 al final del verano.', '2026-09-12 10:00:00', '2026-09-13 21:00:00', '3.jpg', 32, 1, 11, 4, 2),
-(12, 'Invitational de Otono', 'Valencia', 'Invitational de 64 segun el ranking vigente.', '2026-10-25 10:00:00', '2026-10-26 21:00:00', '1.jpg', 64, 1, 12, 6, 2),
-(13, 'Open de Noviembre', 'Valencia', 'Open de 64 en curso. Inscritos segun ranking vigente.', '2026-11-12 10:00:00', '2026-11-15 21:00:00', '1.jpg', 64, 0, 1, 6, 2),
-(14, 'Copa Relampago', 'Sevilla', 'Copa relampago de 32. Cuadro cerrado, a la espera de pools.', '2026-11-12 10:00:00', '2026-11-15 21:00:00', '2.jpg', 32, 0, 1, 2, 2),
-(15, 'Masters de Fin de Mes', 'Madrid', 'Masters de 64. Inscripciones aun abiertas.', '2026-11-19 10:00:00', '2026-11-22 21:00:00', '3.jpg', 64, 0, 1, 3, 2),
-(16, 'Challenger Express', 'Barcelona', 'Challenger de 32. Todavia no hay inscritos.', '2026-11-19 10:00:00', '2026-11-22 21:00:00', '1.jpg', 32, 0, 1, 4, 2);
+INSERT INTO `torneo` (`id_torneo`, `nombre`, `descripcion`, `fecha_inicio`, `fecha_fin`, `img`, `max_entrant`, `estado`,`id_ranking`, `id_region`, `id_usuario`) VALUES
+(1, 'Circuito Nacional', 'Primera parada del circuito. Cuadro de 32 con 4 pools y Top 16.', '2025-02-15 10:00:00', '2025-02-16 21:00:00', '2.jpg', 32, 1, 1, 2, 2),
+(2, 'Copa Interregional', 'Open de 64: 4 pools de 16 y Top 16 final.', '2025-04-12 10:00:00', '2025-04-13 21:00:00', '3.jpg', 64, 1, 2, 3, 2),
+(3, 'Open de Primavera', 'Open de primavera, cuadro de 32.', '2025-06-08 10:00:00', '2025-06-09 21:00:00', '1.jpg', 32, 1, 3, 4, 2),
+(4, 'Liga de Verano', 'Liga estival con 64 inscritos.', '2025-08-16 10:00:00', '2025-08-17 21:00:00', '2.jpg', 64, 1, 4, 6, 2),
+(5, 'Trofeo Autonomico', 'Trofeo autonomico de 32 plazas.', '2025-10-11 10:00:00', '2025-10-12 21:00:00', '3.jpg', 32, 1, 5, 5, 2),
+(6, 'Copa de Otono', 'Copa de otono, cuadro de 64.', '2025-12-06 10:00:00', '2025-12-07 21:00:00', '1.jpg', 64, 1, 6, 7, 2),
+(7, 'Open Invernal', 'Open invernal de 32.', '2026-02-14 10:00:00', '2026-02-15 21:00:00', '2.jpg', 32, 1, 7, 1, 2),
+(8, 'Challenger Nacional', 'Challenger nacional de 64.', '2026-04-11 10:00:00', '2026-04-12 21:00:00', '3.jpg', 64, 1, 8, 8, 2),
+(9, 'Masters de Primavera', 'Masters de 32 con el mejor nivel del semestre.', '2026-06-07 10:00:00', '2026-06-08 21:00:00', '1.jpg', 32, 1, 9, 2, 2),
+(10, 'Copa del Circuito', 'Copa del circuito, 64 jugadores.', '2026-07-18 10:00:00', '2026-07-19 21:00:00', '2.jpg', 64, 1, 10, 3, 2),
+(11, 'Open de Final de Verano', 'Open de 32 al final del verano.', '2026-09-12 10:00:00', '2026-09-13 21:00:00', '3.jpg', 32, 1, 11, 4, 2),
+(12, 'Invitational de Otono', 'Invitational de 64 segun el ranking vigente.', '2026-10-25 10:00:00', '2026-10-26 21:00:00', '1.jpg', 64, 1, 12, 6, 2),
+(13, 'Open de Noviembre', 'Open de 64 en curso. Inscritos segun ranking vigente.', '2026-11-19 10:00:00', '2026-11-22 21:00:00', '1.jpg', 64, 0, 1, 6, 2),
+(14, 'Copa Relampago', 'Copa relampago de 32. Cuadro cerrado, a la espera de pools.', '2026-11-19 10:00:00', '2026-11-22 21:00:00', '2.jpg', 32, 0, 1, 2, 2),
+(15, 'Masters de Fin de Mes', 'Masters de 64. Inscripciones aun abiertas.', '2026-11-26 10:00:00', '2026-11-29 21:00:00', '3.jpg', 64, 0, 1, 3, 2),
+(16, 'Challenger Express', 'Challenger de 32. Todavia no hay inscritos.', '2026-11-26 10:00:00', '2026-11-29 21:00:00', '1.jpg', 32, 0, 1, 4, 2);
 
 CREATE TABLE `partidas` (
  `id` int(5) NOT NULL PRIMARY KEY AUTO_INCREMENT,
@@ -437,6 +437,16 @@ CREATE TABLE `torneo_jugador` (
  `fecha_inscripcion` DATETIME NOT NULL,
  CONSTRAINT fk_participan_torneo FOREIGN KEY (id_torneos) REFERENCES torneo(id_torneo) ON DELETE restrict ON UPDATE cascade,
  CONSTRAINT fk_participan_jugador FOREIGN KEY (id_jugador) REFERENCES jugador(id) ON DELETE restrict ON UPDATE cascade
+);
+
+/* Un jugador puede organizar varios torneos sin copiar la fila. */
+CREATE TABLE `torneo_organizador` (
+  `id` int(5) NOT NULL PRIMARY KEY AUTO_INCREMENT,
+  `id_torneo` int(5) NOT NULL,
+  `id_jugador` int(5) NOT NULL,
+  UNIQUE KEY `uk_torg_par` (`id_torneo`, `id_jugador`),
+  CONSTRAINT fk_torg_torneo FOREIGN KEY (id_torneo) REFERENCES torneo(id_torneo) ON DELETE restrict ON UPDATE cascade,
+  CONSTRAINT fk_torg_jugador FOREIGN KEY (id_jugador) REFERENCES jugador(id) ON DELETE restrict ON UPDATE cascade
 );
 INSERT INTO `torneo_jugador` (`id`, `id_torneos`, `id_jugador`, `seed`, `fecha_inscripcion`) VALUES
 (1, 1, 2, 1, '2025-02-07 10:00:00'),

@@ -85,6 +85,18 @@ class PartidasModel{
     }
 
     /* ============================================================
+       BORRAR TODAS LAS FILAS DE UN SET
+       Games y preliminar (misma ronda + pool). El cuadro se
+       vuelve a armar al recargar la pagina.
+       ============================================================ */
+    static public function mdlBorrarFilasSet($tabla, $idTorneo, $ronda, $pools)
+    {
+        $conexion = Conexion::conectar();
+        $sentencia = $conexion->prepare("DELETE FROM $tabla WHERE id_torneo = ? AND ronda = ? AND pools = ?");
+        return $sentencia->execute(array((int) $idTorneo, $ronda, (int) $pools));
+    }
+
+    /* ============================================================
        INSERTAR LOS GAMES DEL REPORTE
        1) Borra el preliminar
        2) Inserta una fila por cada game jugado (3, 4 o 5)

@@ -83,4 +83,97 @@ class Funciones {
         }
         return $total;
     }
+
+    /* ============================================================
+       AVISO DE ACCION (crear / editar / borrar)
+       Se guarda en sesion y se pinta una sola vez.
+       crear = verde, editar = amarillo, borrar = rojo.
+       ============================================================ */
+    static public function avisoOk($texto, $tipo = "crear")
+    {
+        $tipo = (string) $tipo;
+        if ($tipo !== "editar" && $tipo !== "borrar")
+        {
+            $tipo = "crear";
+        }
+        $_SESSION["aviso_ok"] = trim((string) $texto);
+        $_SESSION["aviso_tipo"] = $tipo;
+    }
+
+    static public function pintarAvisoOk($estilo = "web")
+    {
+        if (empty($_SESSION["aviso_ok"]))
+        {
+            return;
+        }
+        $txt = htmlspecialchars((string) $_SESSION["aviso_ok"], ENT_QUOTES, "UTF-8");
+        $tipo = isset($_SESSION["aviso_tipo"]) ? (string) $_SESSION["aviso_tipo"] : "crear";
+        unset($_SESSION["aviso_ok"]);
+        unset($_SESSION["aviso_tipo"]);
+        if ($tipo !== "editar" && $tipo !== "borrar")
+        {
+            $tipo = "crear";
+        }
+        /* Bootstrap: login y panel admin. */
+        if ($estilo == "login" || $estilo == "admin")
+        {
+            $claseBs = "alert-success";
+            if ($tipo == "editar")
+            {
+                $claseBs = "alert-warning";
+            }
+            elseif ($tipo == "borrar")
+            {
+                $claseBs = "alert-danger";
+            }
+            echo '<div class="alert '.$claseBs.'" role="status">'.$txt.'</div>';
+            return;
+        }
+        /* Se pinta oculto; el script lo mueve al sitio (gris, tnav o azul). */
+        echo '<div id="aviso-app" class="aviso-ok aviso-'.$tipo.'" role="status">'.$txt.'</div>';
+        echo '<script>
+        (function () {
+            function colocarAviso() {
+                var box = document.getElementById("aviso-app");
+                if (!box) { return; }
+                /* 1) Fondo gris: mismo ancho que la tabla (asistentes, etc.). */
+                var gris = document.querySelector(".zona-gris");
+                if (gris) {
+                    var ancho = gris.querySelector(".zona-gris-ancho") || gris;
+                    ancho.insertBefore(box, ancho.firstChild);
+                    box.classList.add("aviso-listo");
+                    return;
+                }
+                /* 2) Subbarra: debajo del tnav, no dentro. */
+                var tnav = document.querySelector(".tnav");
+                if (tnav && tnav.parentNode) {
+                    var wrap = document.createElement("div");
+                    wrap.className = "container aviso-sitio";
+                    wrap.appendChild(box);
+                    tnav.parentNode.insertBefore(wrap, tnav.nextSibling);
+                    box.classList.add("aviso-listo");
+                    return;
+                }
+                /* 3) Sin subbarra: debajo del fondo azul. */
+                var azul = document.querySelector(".section-top");
+                var dest = null;
+                if (azul) {
+                    var sig = azul.nextElementSibling;
+                    if (sig) {
+                        dest = sig.querySelector(".container") || sig;
+                    }
+                }
+                if (dest) {
+                    dest.insertBefore(box, dest.firstChild);
+                }
+                box.classList.add("aviso-listo");
+            }
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", colocarAviso);
+            } else {
+                colocarAviso();
+            }
+        })();
+        </script>';
+    }
 }

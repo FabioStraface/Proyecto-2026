@@ -1,6 +1,7 @@
 <?php
   $torneo = new TorneoController();
-  $valores = $torneo->ctrMostrarTorneoRecientesLimit(3);//Saca los 3 ultimos torneos
+  /* Sidebar: mismos 3 que /torneos/ultimos (fecha_inicio DESC LIMIT 3). */
+  $valores = $torneo->ctrMostrarTorneoRecientesLimit(3);
   /* En la ficha de un torneo las regiones no filtran nada: no las pinto. */
   $esFichaTorneo = (isset($_GET['ruta']) && $_GET['ruta'] == "blog-single");
   $valores2 = array();
@@ -21,7 +22,7 @@
             {
         ?> 
         <div class="single_latest_blog">							
-            <a href="blog-single&id=<?= $valor['id_torneo'] ?>"><h4><?= $valor['nombre'] ?></h4></a>						
+            <a href="<?= Ruta::url('blog-single', $valor['id_torneo']) ?>"><h4><?= $valor['nombre'] ?></h4></a>						
         </div>
         <?php
             }
@@ -52,12 +53,12 @@
                 else
                 {
             ?>
-            <li><a href="torneo-resumen&id=<?= $idMenuTorneo ?>"><i class="ti-arrow-right"></i>Bracket</a></li>
+            <li><a href="<?= Ruta::url('torneo-resumen', $idMenuTorneo) ?>"><i class="ti-arrow-right"></i>Bracket</a></li>
             <?php
                 }
             ?>
             <!-- Asistentes = lista de apuntados reales de este torneo -->
-            <li><a href="torneo-participantes&id=<?= $idMenuTorneo ?>"><i class="ti-arrow-right"></i>Asistentes</a></li>
+            <li><a href="<?= Ruta::url('torneo-participantes', $idMenuTorneo) ?>"><i class="ti-arrow-right"></i>Asistentes</a></li>
         </ul>
     </div>	
     <?php
@@ -83,12 +84,12 @@
                 $idRegTag = (int) $region['id'];
                 if ($regionActiva == $idRegTag) 
                 {
-                    $hrefReg = "blog-sidebar";
+                    $hrefReg = Ruta::url("blog-sidebar");
                     $claseReg = "is-on";
                 }
                 else 
                 {
-                    $hrefReg = "blog-sidebar&region=".$idRegTag;
+                    $hrefReg = Ruta::url("blog-sidebar", 0, array("region" => $idRegTag));
                     $claseReg = "";
                 }
         ?>

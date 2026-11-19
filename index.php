@@ -13,6 +13,48 @@ require_once('controllers/temporadas.controller.php');/*controlador de ciclos de
 require_once('controllers/perfil.controller.php');/*controlador del perfil del jugador logueado*/ 
 
 /*Inserto todos los models a toda la App*/ 
+require_once('models/ruta.model.php');/*urls amigables: /torneo/13 en vez de blog-single&id=13*/
+Ruta::arrancar();
+
+/* Enlaces viejos /blog... al listado o ficha de torneos (mismo contenido). */
+$metodoHttp = isset($_SERVER["REQUEST_METHOD"]) ? $_SERVER["REQUEST_METHOD"] : "GET";
+if ($metodoHttp != "POST")
+{
+    $pathViejo = parse_url(isset($_SERVER["REQUEST_URI"]) ? $_SERVER["REQUEST_URI"] : "", PHP_URL_PATH);
+    $baseViejo = Ruta::baseWeb();
+    if ($baseViejo != "" && strpos((string) $pathViejo, $baseViejo) === 0)
+    {
+        $pathViejo = substr($pathViejo, strlen($baseViejo));
+    }
+    $pathViejo = trim((string) $pathViejo, "/");
+    if (preg_match('#^blog(/|$)#', $pathViejo))
+    {
+        if (isset($_GET["ruta"]) && $_GET["ruta"] == "blog-torneo" && isset($_GET["id"]))
+        {
+            $destViejo = Ruta::url("torneo", (int) $_GET["id"], array("vista" => isset($_GET["vista"]) ? (string) $_GET["vista"] : ""));
+        }
+        else
+        {
+            $extraViejo = array();
+            if (!empty($_GET["vista"]))
+            {
+                $extraViejo["vista"] = (string) $_GET["vista"];
+            }
+            if (!empty($_GET["region"]))
+            {
+                $extraViejo["region"] = (int) $_GET["region"];
+            }
+            if (!empty($_GET["pagina"]))
+            {
+                $extraViejo["pagina"] = (int) $_GET["pagina"];
+            }
+            $destViejo = Ruta::url("torneos", 0, $extraViejo);
+        }
+        header("Location: ".Ruta::abs($destViejo), true, 301);
+        exit;
+    }
+}
+
 require_once('models/usuarios.model.php');/*model para loguearse los usuarios*/ 
 require_once('models/funciones.model.php');/*model de cosas multiusos*/ 
 require_once('models/torneos.model.php');/*model relacionado con la seccion del torneo*/ 

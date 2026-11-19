@@ -1,3 +1,5 @@
-<?php include("cabecera.php") ?>
-
-<?php include("content_inicio.php") ?>
+<?php
+/* Portada: cabecera + bloques del circuito (content_inicio). */
+include("cabecera.php");
+include("content_inicio.php");
+?>

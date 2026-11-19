@@ -60,7 +60,7 @@ $winsPf = $perfil['victorias'];
                 ?>
                 <li class="pf-form-item">
                 <!-- Toda la columna (icono + puesto) abre la ficha de ese torneo -->
-                <a class="pf-form-go" href="blog-single&id=<?php echo (int) $ev['id_torneo']; ?>">
+                <a class="pf-form-go" href="<?php echo Ruta::url('torneo', (int) $ev['id_torneo']); ?>">
                     <!-- Hueco superior: barra verde + flecha si supera el seed -->
                     <span class="pf-form-slot pf-form-slot-up">
                         <?php
@@ -125,7 +125,7 @@ $winsPf = $perfil['victorias'];
                 ?>
                 <li class="pf-win">
                     <!-- Toda la carta lleva al perfil del rival -->
-                    <a class="pf-win-link" href="perfil&id=<?php echo (int) $win['id']; ?>">
+                    <a class="pf-win-link" href="<?php echo Ruta::url('perfil', (int) $win['id']); ?>">
                     <!-- Columna izquierda: nick (con ...) y veces; si no cabe, xN baja entre nick y # -->
                     <div class="pf-win-info">
                         <div class="pf-win-head">

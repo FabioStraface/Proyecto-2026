@@ -25,7 +25,7 @@
     $nickUsuPf = $jugadorPf ? $jugadorPf['usuario'] : "";
     if (!$jugadorPf || strpos($nickUsuPf, "NPC") === 0)
     {
-        header("Location: jugadores");
+        header("Location: ".Ruta::abs("jugadores"));
         exit;
     }
 

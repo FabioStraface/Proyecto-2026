@@ -68,11 +68,11 @@ class PaginacionModel{
         $string = '';
         if ($pagina == 1) 
         {
-            $string = "<li class='page-item'><a class='page-link' href='$lugar&pagina=1' disabled>&lt;</a></li>";
+            $string = "<li class='page-item'><a class='page-link' href='".Ruta::conPagina($lugar, 1)."' disabled>&lt;</a></li>";
         }
         else 
         {
-            $string = "<li class='page-item'><a class='page-link' href='$lugar&pagina=".($pagina - 1)."'>&lt;</a></li>";
+            $string = "<li class='page-item'><a class='page-link' href='".Ruta::conPagina($lugar, $pagina - 1)."'>&lt;</a></li>";
         }
         
         if ($num_paginas > 1) 
@@ -81,11 +81,11 @@ class PaginacionModel{
             {
                 if ($i == $pagina) 
                 {
-                    $string .= "<li class='page-item active'><a class='page-link' href='$lugar&pagina=$i'>$i</a></li>";
+                    $string .= "<li class='page-item active'><a class='page-link' href='".Ruta::conPagina($lugar, $i)."'>$i</a></li>";
                 }
                 else 
                 {
-                    $string .= "<li class='page-item'><a class='page-link' href='$lugar&pagina=$i'>$i</a></li>";
+                    $string .= "<li class='page-item'><a class='page-link' href='".Ruta::conPagina($lugar, $i)."'>$i</a></li>";
                 }
             }
         }
@@ -97,11 +97,11 @@ class PaginacionModel{
 
         if ($pagina == $num_paginas) 
         {
-            $string .= "<li class='page-item'><a class='page-link' href='$lugar&pagina=$num_paginas'>&gt;</a></li>";
+            $string .= "<li class='page-item'><a class='page-link' href='".Ruta::conPagina($lugar, $num_paginas)."'>&gt;</a></li>";
         }
         else 
         {
-            $string .= "<li class='page-item'><a class='page-link' href='$lugar&pagina=".($pagina+1)."'>&gt;</a></li>";
+            $string .= "<li class='page-item'><a class='page-link' href='".Ruta::conPagina($lugar, $pagina+1)."'>&gt;</a></li>";
         }
 
         return $string;

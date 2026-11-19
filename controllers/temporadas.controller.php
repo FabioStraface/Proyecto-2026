@@ -83,6 +83,13 @@ class TemporadaController {
        ============================================================ */
     public function ctrCerrarTemporadasPendientes()
     {
+        /* Una vez al dia por sesion: el cierre no cambia en cada clic. */
+        $hoy = date("Y-m-d");
+        if (isset($_SESSION["_cierre_temp"]) && $_SESSION["_cierre_temp"] === $hoy)
+        {
+            return;
+        }
+
         $actual = $this->ctrTemporadaActual();
         for ($t = 1; $t < $actual; $t++)
         {
@@ -93,6 +100,7 @@ class TemporadaController {
 
             $this->ctrCerrarUnaTemporada($t);
         }
+        $_SESSION["_cierre_temp"] = $hoy;
     }
 
     /* ============================================================

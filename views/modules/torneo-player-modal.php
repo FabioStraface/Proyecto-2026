@@ -134,7 +134,7 @@ if (!function_exists("trPmPintarPlantillas"))
                     if ($humanoRival)
                     {
                 ?>
-                <a class="tr-pm-name" href="perfil&id=<?php echo $idRival; ?>"><?php echo htmlspecialchars($nickRival); ?></a>
+                <a class="tr-pm-name" href="<?php echo Ruta::url('perfil', $idRival); ?>"><?php echo htmlspecialchars($nickRival); ?></a>
                 <?php
                     }
                     else
@@ -193,7 +193,7 @@ if (!function_exists("trPmPintarOverlay"))
         <div class="tr-pm-list" id="tr-pm-matches"></div>
     </div>
 </div>
-<script src="views/assets/js/torneo-registro.js?v=20261112g"></script>
+<script src="views/assets/js/torneo-registro.js?v=20261114a"></script>
 <?php
     }
 }

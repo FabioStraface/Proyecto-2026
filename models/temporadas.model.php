@@ -13,7 +13,7 @@ class TemporadaModel {
     {
         $conexion = Conexion::conectar();
         $consulta = $conexion->query("SELECT * FROM jugador
-            WHERE usuario NOT LIKE 'NPC%'
+            WHERE usuario NOT LIKE 'NPC%' AND LOWER(apellidos) <> 'npc'
             ORDER BY id ASC");
 
         return $consulta->fetchAll(PDO::FETCH_ASSOC);

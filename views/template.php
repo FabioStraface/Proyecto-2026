@@ -14,12 +14,14 @@
             $_GET['ruta'] == 'porfolio' ||
             $_GET['ruta'] == 'porfolio-ind' ||
             $_GET['ruta'] == 'porfolio-gal' ||
+            $_GET['ruta'] == 'calendario' ||
             $_GET['ruta'] == 'faq' ||
             $_GET['ruta'] == 'miembros' ||
             $_GET['ruta'] == 'precios' ||
             $_GET['ruta'] == 'blog' ||
             $_GET['ruta'] == 'blog-sidebar' ||
             $_GET['ruta'] == 'blog-single' ||
+            $_GET['ruta'] == 'blog-torneo' ||
             $_GET['ruta'] == 'contacto' ||
 			$_GET['ruta'] == 'misBlog' ||
 			$_GET['ruta'] == 'carrito' ||
@@ -29,6 +31,8 @@
 			$_GET['ruta'] == 'torneo-participantes' ||
 			$_GET['ruta'] == 'torneo-posicionamiento' ||
 			$_GET['ruta'] == 'perfil' ||
+            $_GET['ruta'] == 'editar-perfil' ||
+            $_GET['ruta'] == 'mis-torneos' ||
 			$_GET['ruta'] == 'logout') {
 			
 			$archivoRuta = $_GET['ruta'];

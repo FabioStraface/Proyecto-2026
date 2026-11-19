@@ -486,6 +486,12 @@ class PartidasController{
        ============================================================ */
     public function ctrReportar($jugador1, $jugador2, $idTorneo, $ronda, $pools)
     {
+        /* Sin creador/organizador no se guarda el set. */
+        if (!TorneoController::ctrPuedeGestionarCuadro($idTorneo))
+        {
+            return "sin permiso";
+        }
+
         $tabla = "partidas";
 
         $partida = array("jugador1" => $jugador1,
@@ -494,10 +500,14 @@ class PartidasController{
                         "pools" => (int) $pools,
                         "ronda" => $ronda);
 
-        /* Si este set ya tiene games, no vuelvo a reportar */
+        /* Si este set ya tiene games: o es una edicion, o no se toca. */
         $yaReportado = PartidasModel::mdlSacarPartidasConGames($tabla, $partida);
-        if ($yaReportado) 
+        if ($yaReportado)
         {
+            if (!empty($_POST["editar_set"]))
+            {
+                return $this->ctrEditarSetCuadro($jugador1, $jugador2, $idTorneo, $ronda, $pools);
+            }
             return "ya reportado";
         }
 
@@ -566,9 +576,13 @@ class PartidasController{
         }
 
         $respuesta = PartidasModel::mdlIngresarPartida($tabla, $datos, $partida);
-        if ($respuesta && (int) $pools === 0) 
+        if ($respuesta && (int) $pools === 0)
         {
-            $this->ctrResolverFinalTorneo($idTorneo, $ronda, $jugador1, $jugador2);
+            /* Si el torneo ya esta cerrado, no reabro H/X ni creo el reset. */
+            if (!TorneoController::ctrTorneoEstaCerrado($idTorneo))
+            {
+                $this->ctrResolverFinalTorneo($idTorneo, $ronda, $jugador1, $jugador2);
+            }
         }
 
         return $respuesta;
@@ -1102,13 +1116,24 @@ class PartidasController{
        ============================================================ */
     public function ctrEjecutarJugar($idTorneo, $modo, $pool)
     {
+        /* Sin creador/organizador no se simula ninguna ola. */
+        if (!TorneoController::ctrPuedeGestionarCuadro($idTorneo))
+        {
+            $idBloqueo = (int) $idTorneo;
+            if ($modo == "t16")
+            {
+                return Ruta::url("bracket-final", $idBloqueo);
+            }
+            return Ruta::url("bracket-pools", $idBloqueo, array("pool" => (int) $pool));
+        }
+
         $torneoC = new TorneoController();
         $torneoC->ctrRellenarConNpc($idTorneo);
         $torneo = $torneoC->ctrSacarTorneo($idTorneo);
         $id = (int) $idTorneo;
         if (!$torneo || !empty($torneo['estado'])) 
         {
-            return "torneo-resumen&id=".$id;
+            return Ruta::url("torneo-resumen", $id);
         }
 
         $olas = $this->ctrOlasJugarSegunPantalla($idTorneo, $torneo, $modo, $pool);
@@ -1116,9 +1141,9 @@ class PartidasController{
         {
             if ($modo == "t16") 
             {
-                return "bracket-final&id=".$id;
+                return Ruta::url("bracket-final", $id);
             }
-            return "bracket-pools&id=".$id."&pool=".(int) $pool;
+            return Ruta::url("bracket-pools", $id, array("pool" => (int) $pool));
         }
 
         foreach ($olas as $ola) 
@@ -1143,14 +1168,19 @@ class PartidasController{
             }
 
             $this->ctrAsegurarCuadroJugar($idTorneo, $torneo);
-            return $ola['redirect']."&anim=1";
+            $redir = $ola['redirect'];
+            if (strpos($redir, "?") === false)
+            {
+                return $redir."?anim=1";
+            }
+            return $redir."&anim=1";
         }
 
         if ($modo == "t16") 
         {
-            return "bracket-final&id=".$id;
+            return Ruta::url("bracket-final", $id);
         }
-        return "bracket-pools&id=".$id."&pool=".(int) $pool;
+        return Ruta::url("bracket-pools", $id, array("pool" => (int) $pool));
     }
 
     /* ============================================================
@@ -1223,7 +1253,7 @@ class PartidasController{
         $id = (int) $idTorneo;
         $p = (int) $pool;
         $max = (int) $torneo['max_entrant'];
-        $urlPool = "bracket-pools&id=".$id."&pool=".$p;
+        $urlPool = Ruta::url("bracket-pools", $id, array("pool" => $p));
         if ($max == 64) 
         {
             return array(
@@ -1247,7 +1277,7 @@ class PartidasController{
 
     public function ctrOlasJugarTop16($idTorneo)
     {
-        $urlT16 = "bracket-final&id=".(int) $idTorneo;
+        $urlT16 = Ruta::url("bracket-final", (int) $idTorneo);
         $reset = $this->ctrMontarOlaJugar(array("X"), 0, "GFR T16", $urlT16);
         $reset['reset'] = true;
         return array(
@@ -1640,6 +1670,360 @@ class PartidasController{
         if (!empty($slot1['id']) && !empty($slot2['id'])) 
         {
             $this->ctrCrearPartidaPreliminar($slot1['id'], $slot2['id'], $idTorneo, $letra, $pools);
+        }
+    }
+
+    /* ============================================================
+       HIJOS INMEDIATOS EN EL CUADRO
+       A donde van ganador y perdedor de esta ronda (misma pool
+       o Top 16 con pools = 0).
+       ============================================================ */
+    public function ctrHijosInmediatosSet($idTorneo, $ronda, $pools)
+    {
+        $idTorneo = (int) $idTorneo;
+        $pools = (int) $pools;
+        $ronda = (string) $ronda;
+        $hijos = array();
+        $torneoCtrl = new TorneoController();
+        $datos = $torneoCtrl->ctrSacarTorneo($idTorneo);
+        $max = $datos ? (int) $datos["max_entrant"] : 32;
+
+        if ($pools === 0)
+        {
+            $mapa = array(
+                "A" => array("E", "Q"),
+                "B" => array("E", "P"),
+                "C" => array("F", "O"),
+                "D" => array("F", "N"),
+                "E" => array("G", "T"),
+                "F" => array("G", "U"),
+                "G" => array("H", "W"),
+                "J" => array("N"),
+                "K" => array("O"),
+                "L" => array("P"),
+                "M" => array("Q"),
+                "N" => array("R"),
+                "O" => array("R"),
+                "P" => array("S"),
+                "Q" => array("S"),
+                "R" => array("T"),
+                "S" => array("U"),
+                "T" => array("V"),
+                "U" => array("V"),
+                "V" => array("W"),
+                "W" => array("H"),
+                "H" => array("X")
+            );
+            if (isset($mapa[$ronda]))
+            {
+                foreach ($mapa[$ronda] as $letra)
+                {
+                    $hijos[] = array("ronda" => $letra, "pools" => 0);
+                }
+            }
+            return $hijos;
+        }
+
+        $es64 = ($max === 64);
+        if ($es64)
+        {
+            $mapa = array(
+                "A" => array("I", "R"),
+                "B" => array("I", "R"),
+                "C" => array("J", "S"),
+                "D" => array("J", "S"),
+                "E" => array("K", "T"),
+                "F" => array("K", "T"),
+                "G" => array("L", "U"),
+                "H" => array("L", "U"),
+                "I" => array("M", "V"),
+                "J" => array("M", "W"),
+                "K" => array("N", "X"),
+                "L" => array("N", "Y"),
+                "M" => array("AB"),
+                "N" => array("AC"),
+                "R" => array("V"),
+                "S" => array("W"),
+                "T" => array("X"),
+                "U" => array("Y"),
+                "V" => array("Z"),
+                "W" => array("Z"),
+                "X" => array("AA"),
+                "Y" => array("AA"),
+                "Z" => array("AB"),
+                "AA" => array("AC")
+            );
+            if (isset($mapa[$ronda]))
+            {
+                foreach ($mapa[$ronda] as $letra)
+                {
+                    $hijos[] = array("ronda" => $letra, "pools" => $pools);
+                }
+            }
+            /* Clasificados al Top 16 (pools = 0). */
+            if ($ronda === "M" || $ronda === "N")
+            {
+                $hijos[] = array("ronda" => $this->ctrLetraT16WinnersPool($pools), "pools" => 0);
+            }
+            if ($ronda === "AB")
+            {
+                $hijos[] = array("ronda" => $this->ctrLetraT16LosersI($pools), "pools" => 0);
+            }
+            if ($ronda === "AC")
+            {
+                $hijos[] = array("ronda" => $this->ctrLetraT16LosersJ($pools), "pools" => 0);
+            }
+            return $hijos;
+        }
+
+        $mapa = array(
+            "A" => array("E", "G"),
+            "B" => array("E", "G"),
+            "C" => array("F", "H"),
+            "D" => array("F", "H"),
+            "E" => array("J"),
+            "F" => array("I"),
+            "G" => array("I"),
+            "H" => array("J")
+        );
+        if (isset($mapa[$ronda]))
+        {
+            foreach ($mapa[$ronda] as $letra)
+            {
+                $hijos[] = array("ronda" => $letra, "pools" => $pools);
+            }
+        }
+        if ($ronda === "E" || $ronda === "F")
+        {
+            $hijos[] = array("ronda" => $this->ctrLetraT16WinnersPool($pools), "pools" => 0);
+        }
+        if ($ronda === "I")
+        {
+            $hijos[] = array("ronda" => $this->ctrLetraT16LosersI($pools), "pools" => 0);
+        }
+        if ($ronda === "J")
+        {
+            $hijos[] = array("ronda" => $this->ctrLetraT16LosersJ($pools), "pools" => 0);
+        }
+        return $hijos;
+    }
+
+    /* QF winners del Top 16 segun la pool de origen. */
+    private function ctrLetraT16WinnersPool($pool)
+    {
+        $pool = (int) $pool;
+        if ($pool === 1)
+        {
+            return "A";
+        }
+        if ($pool === 4)
+        {
+            return "B";
+        }
+        if ($pool === 2)
+        {
+            return "C";
+        }
+        return "D";
+    }
+
+    private function ctrLetraT16LosersI($pool)
+    {
+        $pool = (int) $pool;
+        if ($pool === 1 || $pool === 3)
+        {
+            return "K";
+        }
+        return "J";
+    }
+
+    private function ctrLetraT16LosersJ($pool)
+    {
+        $pool = (int) $pool;
+        if ($pool === 1 || $pool === 3)
+        {
+            return "L";
+        }
+        return "M";
+    }
+
+    /* True si hay un set posterior (E, G, Top 16...) ya reportado. */
+    public function ctrSetTieneHijosReportados($idTorneo, $ronda, $pools, $vistos = array())
+    {
+        $clave = $ronda."|".((int) $pools);
+        if (isset($vistos[$clave]))
+        {
+            return false;
+        }
+        $vistos[$clave] = true;
+        foreach ($this->ctrHijosInmediatosSet($idTorneo, $ronda, $pools) as $hijo)
+        {
+            $res = $this->ctrSacarResumenSet($idTorneo, $hijo["ronda"], $hijo["pools"]);
+            if (!empty($res["reportado"]))
+            {
+                return true;
+            }
+            if ($this->ctrSetTieneHijosReportados($idTorneo, $hijo["ronda"], $hijo["pools"], $vistos))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /* ============================================================
+       EDITAR UN SET YA REPORTADO
+       Ganador bloqueado si hay un set posterior o si el torneo
+       ya esta cerrado (incluye Grand Final H y reset X).
+       ============================================================ */
+    public function ctrEditarSetCuadro($jugador1, $jugador2, $idTorneo, $ronda, $pools)
+    {
+        if (!TorneoController::ctrPuedeGestionarCuadro($idTorneo))
+        {
+            return "sin permiso";
+        }
+        if (!isset($_POST["game1"]))
+        {
+            return "no entra";
+        }
+
+        $actual = $this->ctrSacarResumenSet($idTorneo, $ronda, $pools);
+        if (empty($actual["reportado"]))
+        {
+            return "no reportado";
+        }
+        $torneoCerrado = TorneoController::ctrTorneoEstaCerrado($idTorneo);
+
+        $wins1 = 0;
+        $wins2 = 0;
+        $datos = array();
+        $seed1 = isset($_POST["seed1"]) ? (int) $_POST["seed1"] : 0;
+        $seed2 = isset($_POST["seed2"]) ? (int) $_POST["seed2"] : 0;
+        for ($i = 1; $i <= 5; $i++)
+        {
+            if (!isset($_POST["game".$i]))
+            {
+                break;
+            }
+            $lado = $_POST["game".$i];
+            if ($lado !== "p1" && $lado !== "p2")
+            {
+                return "game invalido";
+            }
+            if ($lado === "p1")
+            {
+                $wins1++;
+            }
+            else
+            {
+                $wins2++;
+            }
+            $datos["game".$i] = $lado;
+            $datos["game".$i."_p1_char"] = isset($_POST["game".$i."_p1_char"]) ? (int) $_POST["game".$i."_p1_char"] : 0;
+            $datos["game".$i."_p2_char"] = isset($_POST["game".$i."_p2_char"]) ? (int) $_POST["game".$i."_p2_char"] : 0;
+        }
+        if ($wins1 === $wins2 || ($wins1 < 1 && $wins2 < 1))
+        {
+            return "resultado invalido";
+        }
+        $nuevoGanador = ($wins1 > $wins2) ? (int) $jugador1 : (int) $jugador2;
+        $bloquearGanador = $torneoCerrado || $this->ctrSetTieneHijosReportados($idTorneo, $ronda, $pools);
+        if ($bloquearGanador && $nuevoGanador !== (int) $actual["ganador"])
+        {
+            if ($torneoCerrado)
+            {
+                Funciones::avisoOk("Torneo finalizado: no se puede cambiar ningun jugador (ni Grand Final ni reset).", "editar");
+            }
+            else
+            {
+                Funciones::avisoOk("No se puede cambiar el jugador: el siguiente set ya esta reportado.", "editar");
+            }
+            return "ganador bloqueado";
+        }
+
+        PartidasModel::mdlBorrarFilasSet("partidas", $idTorneo, $ronda, $pools);
+        $ok = $this->ctrGrabarGamesSet($jugador1, $jugador2, $idTorneo, $ronda, $pools, $datos, $seed1, $seed2);
+        if ($ok)
+        {
+            /* Solo limpio hijos si el ganador cambia (torneo abierto). */
+            if ($nuevoGanador !== (int) $actual["ganador"])
+            {
+                $this->ctrLimpiarPrelimsHijosNoReportados($idTorneo, $ronda, $pools, array());
+            }
+            Funciones::avisoOk("Se ha editado el set.", "editar");
+        }
+        return $ok;
+    }
+
+    /* Borra preliminares de sets hijos que aun no tienen games. */
+    private function ctrLimpiarPrelimsHijosNoReportados($idTorneo, $ronda, $pools, $vistos)
+    {
+        $clave = $ronda."|".((int) $pools);
+        if (isset($vistos[$clave]))
+        {
+            return;
+        }
+        $vistos[$clave] = true;
+        foreach ($this->ctrHijosInmediatosSet($idTorneo, $ronda, $pools) as $hijo)
+        {
+            $res = $this->ctrSacarResumenSet($idTorneo, $hijo["ronda"], $hijo["pools"]);
+            if (empty($res["reportado"]))
+            {
+                PartidasModel::mdlBorrarFilasSet("partidas", $idTorneo, $hijo["ronda"], $hijo["pools"]);
+                $this->ctrLimpiarPrelimsHijosNoReportados($idTorneo, $hijo["ronda"], $hijo["pools"], $vistos);
+            }
+        }
+    }
+
+    /* ============================================================
+       BORRAR UN SET DEL CUADRO
+       No si el torneo esta cerrado. Tampoco si hay un set
+       posterior reportado (A no si E ya se jugo).
+       ============================================================ */
+    public function ctrBorrarSetCuadro($idTorneo, $ronda, $pools)
+    {
+        if (!TorneoController::ctrPuedeGestionarCuadro($idTorneo))
+        {
+            return false;
+        }
+        if (TorneoController::ctrTorneoEstaCerrado($idTorneo))
+        {
+            Funciones::avisoOk("El torneo esta finalizado: no se pueden borrar enfrentamientos.", "borrar");
+            return false;
+        }
+        $res = $this->ctrSacarResumenSet($idTorneo, $ronda, $pools);
+        if (empty($res["reportado"]))
+        {
+            return false;
+        }
+        if ($this->ctrSetTieneHijosReportados($idTorneo, $ronda, $pools))
+        {
+            Funciones::avisoOk("No se puede borrar: hay un enfrentamiento posterior reportado. Borra primero ese set.", "borrar");
+            return false;
+        }
+
+        $this->ctrBorrarSetYPrelimsHijos($idTorneo, $ronda, $pools, array());
+        Funciones::avisoOk("Se ha borrado el set.", "borrar");
+        return true;
+    }
+
+    /* Borra este set y los preliminares de hijos que aun no tienen games. */
+    private function ctrBorrarSetYPrelimsHijos($idTorneo, $ronda, $pools, $vistos)
+    {
+        $clave = $ronda."|".((int) $pools);
+        if (isset($vistos[$clave]))
+        {
+            return;
+        }
+        $vistos[$clave] = true;
+        PartidasModel::mdlBorrarFilasSet("partidas", $idTorneo, $ronda, $pools);
+        foreach ($this->ctrHijosInmediatosSet($idTorneo, $ronda, $pools) as $hijo)
+        {
+            $res = $this->ctrSacarResumenSet($idTorneo, $hijo["ronda"], $hijo["pools"]);
+            if (empty($res["reportado"]))
+            {
+                $this->ctrBorrarSetYPrelimsHijos($idTorneo, $hijo["ronda"], $hijo["pools"], $vistos);
+            }
         }
     }
 

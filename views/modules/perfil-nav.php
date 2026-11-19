@@ -13,14 +13,11 @@ $claseEv = ($vistaPf == "torneos") ? "tnav-link tnav-on" : "tnav-link";
 $claseVs = ($vistaPf == "versus") ? "tnav-link tnav-on" : "tnav-link";
 
 /* Conserva el id para no volver al perfil del logueado al cambiar de pestaña. */
-$hrefPf = "perfil";
-if (isset($idPerfil) && (int) $idPerfil > 0)
-{
-    $hrefPf = "perfil&id=".(int) $idPerfil;
-}
+$idHrefPf = (isset($idPerfil) && (int) $idPerfil > 0) ? (int) $idPerfil : 0;
+$hrefPf = Ruta::url("perfil", $idHrefPf);
 ?>
 <nav class="tnav" aria-label="Navegacion del perfil">
     <a class="<?= $claseGen ?>" href="<?= $hrefPf ?>">General</a>
-    <a class="<?= $claseEv ?>" href="<?= $hrefPf ?>&vista=torneos">Torneos</a>
-    <a class="<?= $claseVs ?>" href="<?= $hrefPf ?>&vista=versus">Versus</a>
+    <a class="<?= $claseEv ?>" href="<?= Ruta::url('perfil', $idHrefPf, array('vista' => 'torneos')) ?>">Torneos</a>
+    <a class="<?= $claseVs ?>" href="<?= Ruta::url('perfil', $idHrefPf, array('vista' => 'versus')) ?>">Versus</a>
 </nav>

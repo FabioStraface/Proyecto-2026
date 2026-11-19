@@ -32,5 +32,18 @@
             </div>
         </div>
         <div id="mm-result-games" class="mm-games"></div>
+        <!-- Admin / creador / organizador: editar o borrar (el JS enseña esto). -->
+        <div id="mm-result-actions" class="mm-result-actions" hidden>
+            <p id="mm-lock-msg" class="mm-lock-msg" hidden>El jugador no se puede cambiar: ya hay un set posterior reportado.</p>
+            <div class="mm-result-btns">
+                <button type="button" class="mm-btn-edit" id="mm-btn-edit">Editar</button>
+                <form id="mm-delete-form" method="post" action="">
+                    <input type="hidden" name="borrar_set" value="1">
+                    <input type="hidden" name="ronda_letra" id="mm-del-ronda" value="">
+                    <input type="hidden" name="pools" id="mm-del-pools" value="">
+                    <button type="submit" class="mm-btn-del" id="mm-btn-del">Borrar</button>
+                </form>
+            </div>
+        </div>
     </div>
 </div>

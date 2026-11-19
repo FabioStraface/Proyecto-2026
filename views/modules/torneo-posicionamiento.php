@@ -9,7 +9,7 @@
     $valor = $torneo->ctrSacarTorneo($_GET['id']);
     if (empty($valor['estado'])) 
     {
-        header("Location: torneo-resumen&id=".(int) $_GET['id']);
+        header("Location: ".Ruta::abs(Ruta::url("torneo-resumen", (int) $_GET['id'])));
         exit;
     }
 

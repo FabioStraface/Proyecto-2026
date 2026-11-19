@@ -8,6 +8,11 @@
 
     var resultModal = document.getElementById("match-modal");
     var reportModal = document.getElementById("match-report-modal");
+    /* Modal de aviso: no eres creador ni organizador. */
+    var permModal = document.getElementById("tp-perm-modal");
+    var permMsg = document.getElementById("tp-perm-msg");
+    var MSG_REPORT = "No puedes reportar si no eres el creador o el organizador de este torneo.";
+    var MSG_JUGAR = "No puedes usar Jugar si no eres el creador o el organizador de este torneo.";
     var reportForm = document.getElementById("match-report-form");
     var reportGames = document.getElementById("mm-report-games");
     var pickerModal = document.getElementById("char-picker-modal");
@@ -376,6 +381,33 @@
         cerrarPicker();
         closeOverlay(resultModal);
         closeOverlay(reportModal);
+        closeOverlay(permModal);
+    }
+
+    /* Sin sesion: al login (y luego de vuelta). Con sesion y sin
+       permiso: el modal de aviso. */
+    function irALoginCuadro() {
+        if (window.urlLoginCuadro) {
+            window.location.href = window.urlLoginCuadro;
+            return;
+        }
+        window.location.href = "login";
+    }
+
+    function bloquearCuadro(texto) {
+        if (!window.estaLogueadoCuadro) {
+            irALoginCuadro();
+            return;
+        }
+        if (!permModal) {
+            return;
+        }
+        if (permMsg) {
+            permMsg.textContent = texto || MSG_REPORT;
+        }
+        closeOverlay(resultModal);
+        closeOverlay(reportModal);
+        openOverlay(permModal);
     }
 
     function fillNames(root, selector, value) {
@@ -396,6 +428,8 @@
             var bits = item.split("-");
             return {
                 w: bits[0] || "p1",
+                id1: String(bits[1] || ""),
+                id2: String(bits[2] || ""),
                 c1: characterIcon(String(bits[1] || "")),
                 c2: characterIcon(String(bits[2] || ""))
             };
@@ -403,6 +437,8 @@
             return game.w === "p1" || game.w === "p2";
         });
     }
+
+    var resultLinkActual = null;
 
     function renderResultGames(games) {
         var box = document.getElementById("mm-result-games");
@@ -430,13 +466,9 @@
     }
 
     function openResult(link) {
-
-        if (!usuarioLogueado) {
-            window.location.href = "login";
-            return;
-        }
-
+        /* El marcador lo ve todo el mundo; editar/borrar solo gestion. */
         if (!resultModal) return;
+        resultLinkActual = link;
         resultModal.querySelector(".mm-round").textContent = link.getAttribute("data-round") || "";
         fillNames(resultModal, ".js-mm-p1", link.getAttribute("data-p1") || "");
         fillNames(resultModal, ".js-mm-p2", link.getAttribute("data-p2") || "");
@@ -460,7 +492,67 @@
 
         renderResultGames(parseResultGames(link.getAttribute("data-games")));
 
+        var actions = document.getElementById("mm-result-actions");
+        var lockMsg = document.getElementById("mm-lock-msg");
+        var btnDel = document.getElementById("mm-btn-del");
+        var delForm = document.getElementById("mm-delete-form");
+        var delRonda = document.getElementById("mm-del-ronda");
+        var delPools = document.getElementById("mm-del-pools");
+        var puede = !!window.puedeGestionarCuadro;
+        var cerrado = !!window.torneoCerradoCuadro;
+        if (actions) {
+            actions.hidden = !puede;
+        }
+        if (lockMsg) {
+            if (cerrado) {
+                lockMsg.textContent = "Torneo finalizado: no se puede cambiar el jugador (tampoco Grand Final ni reset).";
+                lockMsg.hidden = false;
+            } else {
+                lockMsg.textContent = "El jugador no se puede cambiar: ya hay un set posterior reportado.";
+                lockMsg.hidden = link.getAttribute("data-lock-winner") !== "1";
+            }
+        }
+        if (delRonda) {
+            delRonda.value = link.getAttribute("data-ronda") || "";
+        }
+        if (delPools) {
+            delPools.value = link.getAttribute("data-pools") || "0";
+        }
+        var puedeBorrar = !cerrado && link.getAttribute("data-can-delete") === "1";
+        if (delForm) {
+            delForm.hidden = cerrado;
+        }
+        if (btnDel) {
+            btnDel.disabled = !puedeBorrar;
+            btnDel.title = cerrado
+                ? "El torneo esta finalizado."
+                : (puedeBorrar ? "" : "Borra primero el set posterior del cuadro.");
+        }
+
         openOverlay(resultModal);
+    }
+
+    function prellenarReporteDesdeSet(link) {
+        if (!reportGames) return;
+        var games = parseResultGames(link.getAttribute("data-games"));
+        games.forEach(function(game, index) {
+            var caja = reportGames.querySelector('.mm-game-report[data-game="' + (index + 1) + '"]');
+            if (!caja) return;
+            var radio = caja.querySelector('input[value="' + game.w + '"]');
+            if (radio) {
+                radio.checked = true;
+            }
+            actualizarGames();
+            var btn1 = caja.querySelector('.mm-char-btn[data-slot="p1"]');
+            var btn2 = caja.querySelector('.mm-char-btn[data-slot="p2"]');
+            if (btn1 && game.id1) {
+                pintarSlot(btn1, game.id1);
+            }
+            if (btn2 && game.id2) {
+                pintarSlot(btn2, game.id2);
+            }
+        });
+        actualizarGames();
     }
 
     function setHidden(id, value) {
@@ -470,8 +562,9 @@
 
     function openReport(link) {
 
-        if (!usuarioLogueado) {
-            window.location.href = "login";
+        /* Sin sesion -> login. Logueado sin permiso -> modal. */
+        if (!window.puedeGestionarCuadro) {
+            bloquearCuadro(MSG_REPORT);
             return;
         }
 
@@ -483,6 +576,7 @@
         fillSeed(reportModal, ".js-mr-seed1", link.getAttribute("data-seed1"));
         fillSeed(reportModal, ".js-mr-seed2", link.getAttribute("data-seed2"));
         if (reportForm) reportForm.reset();
+        setHidden("mr-editar-set", "");
         setHidden("mr-ronda-letra", link.getAttribute("data-ronda"));
         setHidden("mr-pools", link.getAttribute("data-pools"));
         setHidden("mr-jugador1", link.getAttribute("data-j1"));
@@ -588,7 +682,98 @@
         btn.addEventListener("click", closeAll);
     });
 
-    [resultModal, reportModal].forEach(function(overlay) {
+    /* ============================================================
+       EDITAR / BORRAR (admin, creador u organizador)
+       Editar rellena el reporte. Borrar solo si el torneo sigue
+       abierto y no hay un set posterior en el cuadro.
+       ============================================================ */
+    var btnEdit = document.getElementById("mm-btn-edit");
+    if (btnEdit) {
+        btnEdit.addEventListener("click", function() {
+            if (!window.puedeGestionarCuadro) {
+                bloquearCuadro(MSG_REPORT);
+                return;
+            }
+            if (!resultLinkActual) {
+                return;
+            }
+            closeOverlay(resultModal);
+            openReport(resultLinkActual);
+            setHidden("mr-editar-set", "1");
+            prellenarReporteDesdeSet(resultLinkActual);
+        });
+    }
+
+    var delForm = document.getElementById("mm-delete-form");
+    if (delForm) {
+        delForm.addEventListener("submit", function(e) {
+            if (!window.puedeGestionarCuadro) {
+                e.preventDefault();
+                bloquearCuadro(MSG_REPORT);
+                return;
+            }
+            if (window.torneoCerradoCuadro) {
+                e.preventDefault();
+                window.alert("El torneo esta finalizado: no se pueden borrar enfrentamientos.");
+                return;
+            }
+            var btnDel = document.getElementById("mm-btn-del");
+            if (btnDel && btnDel.disabled) {
+                e.preventDefault();
+                return;
+            }
+            if (!window.confirm("¿Borrar este set? Si hay un set posterior en el cuadro, borra primero ese.")) {
+                e.preventDefault();
+            }
+        });
+    }
+
+    if (reportForm) {
+        reportForm.addEventListener("submit", function(e) {
+            var editando = document.getElementById("mr-editar-set");
+            if (!editando || editando.value !== "1" || !resultLinkActual) {
+                return;
+            }
+            var ganadorFijo = window.torneoCerradoCuadro
+                || resultLinkActual.getAttribute("data-lock-winner") === "1";
+            if (!ganadorFijo) {
+                return;
+            }
+            var s1 = parseInt(resultLinkActual.getAttribute("data-s1") || "0", 10);
+            var s2 = parseInt(resultLinkActual.getAttribute("data-s2") || "0", 10);
+            var ganadorAntes = (s1 >= s2) ? "p1" : "p2";
+            var v1 = 0;
+            var v2 = 0;
+            reportGames.querySelectorAll(".mm-game-report").forEach(function(game) {
+                if (game.hidden) return;
+                var r1 = game.querySelector('input[value="p1"]');
+                var r2 = game.querySelector('input[value="p2"]');
+                if (r1 && r1.checked) v1++;
+                if (r2 && r2.checked) v2++;
+            });
+            var ganadorAhora = (v1 >= v2) ? "p1" : "p2";
+            if (ganadorAhora !== ganadorAntes) {
+                e.preventDefault();
+                window.alert(window.torneoCerradoCuadro
+                    ? "Torneo finalizado: no se puede cambiar ningun jugador."
+                    : "El jugador del set no se puede cambiar porque ya hay un enfrentamiento posterior reportado.");
+            }
+        });
+    }
+
+    document.querySelectorAll(".js-tp-perm-close").forEach(function(btn) {
+        btn.addEventListener("click", closeAll);
+    });
+
+    /* Jugar bloqueado: login si no hay sesion; si hay, el modal. */
+    document.querySelectorAll(".js-tnav-jugar-bloqueo").forEach(function(btn) {
+        btn.addEventListener("click", function(e) {
+            e.preventDefault();
+            bloquearCuadro(MSG_JUGAR);
+        });
+    });
+
+    [resultModal, reportModal, permModal].forEach(function(overlay) {
         if (!overlay) return;
         overlay.addEventListener("click", function(e) {
             if (e.target === overlay) closeAll();

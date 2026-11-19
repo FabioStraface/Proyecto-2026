@@ -36,13 +36,13 @@
 
   if ($idRegionFiltro > 0) 
   {
-    $lugarPag = "blog-sidebar&region=".$idRegionFiltro;
+    $lugarPag = Ruta::url("blog-sidebar", 0, array("region" => $idRegionFiltro));
     $btn = $pag->ctrPagina("torneo", $lugarPag, 3, "id_region", $idRegionFiltro);
     $valores = $pag->ctrMostrarRegistroPaginadoYId("torneo", $pagina, 3, "id_region", $idRegionFiltro);
   }
   else 
   {
-    $btn = $pag->ctrPagina("torneo","blog-sidebar",3);
+    $btn = $pag->ctrPagina("torneo", Ruta::url("blog-sidebar"), 3);
     $valores = $pag->ctrMostrarRegistroPaginado("torneo",$pagina,3);
   }
 ?>
@@ -67,15 +67,15 @@
                     ?> 
 
                     <div class="home_single_blog">
-                        <img src="views/assets/img/blog/<?= $valor['img'] ?>" class="img-fluid" alt="blog-image" />
+                        <img src="views/assets/img/blog/<?= $valor['img'] ?>" class="img-fluid tor-cover" alt="blog-image" />
                         <div class="home_blog_content">
                             <div class="blog_title_info">
-                                <h2><a href="blog-single&id=<?= $valor['id_torneo'] ?>"><?= $valor['nombre'] ?></a></h2>
+                                <h2><a href="<?= Ruta::url('blog-single', $valor['id_torneo']) ?>"><?= $valor['nombre'] ?></a></h2>
                                 <span><?= date("d/m/Y", strtotime($valor['fecha_inicio'])) ?> - <?= date("d/m/Y", strtotime($valor['fecha_fin'])) ?></span>
-                                <span><a href="blog-single&id=<?= $valor['id_torneo'] ?>"><?= $region['localidad'] ?></a></span>
+                                <span><a href="<?= Ruta::url('blog-single', $valor['id_torneo']) ?>"><?= $region['localidad'] ?></a></span>
                             </div>
                             <p><?= $valor['descripcion'] ?></p>
-                            <a class="home_b_btn" href="blog-single&id=<?= $valor['id_torneo'] ?>">Leer más</a>
+                            <a class="home_b_btn" href="<?= Ruta::url('blog-single', $valor['id_torneo']) ?>">Leer más</a>
                         </div>
                     </div>
                     <?php

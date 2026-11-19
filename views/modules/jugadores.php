@@ -95,7 +95,7 @@
                 <div class="col-lg-3 col-sm-6 col-xs-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="<?php echo $delay; ?>s" data-wow-offset="0">
                     <div class="our-team">
                         <!-- Toda la carta lleva al perfil de ese nick -->
-                        <a class="jug-card-link" href="perfil&id=<?php echo $idJugCard; ?>">
+                        <a class="jug-card-link" href="<?php echo Ruta::url('perfil', $idJugCard); ?>">
                         <div class="single-team">
                             <!-- Foto fija; sello T# y puesto debajo del nick -->
                             <div class="jug-foto-wrap">

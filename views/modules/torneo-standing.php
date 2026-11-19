@@ -34,11 +34,31 @@ if (!function_exists("tpFotoJugador"))
 }
 
 $tpListaSimple = !empty($tpListaSimple);
+$tpMostrarOrg = !empty($tpMostrarOrg);
+$tpOrgIds = (isset($tpOrgIds) && is_array($tpOrgIds)) ? $tpOrgIds : array();
+/* id_usuario del torneo: ya reporta, no puede ser organizador de si mismo. */
+$tpIdCreador = isset($tpIdCreador) ? (int) $tpIdCreador : 0;
 $tpClaseCard = $tpListaSimple ? "tp-card tp-card-lista" : "tp-card";
+if ($tpMostrarOrg)
+{
+    $tpClaseCard .= " tp-card-org";
+}
 ?>
-<section class="bg-[#f4f6f8] px-4 py-10 font-sans md:py-14">
-    <div class="mx-auto max-w-[1100px]">
+<!-- zona-gris: el aviso JS entra aqui, mismo ancho que la tabla. -->
+<section class="zona-gris bg-[#f4f6f8] px-4 py-10 font-sans md:py-14">
+    <div class="zona-gris-ancho mx-auto max-w-[1100px]">
         <article class="<?= $tpClaseCard ?>">
+            <?php
+                /* Asistentes del blog: ocupadas / cupo. Si esta lleno, ambos numeros coinciden. */
+                if (!empty($tpMostrarCupo))
+                {
+                    $ocupadasCupo = isset($tpCupoOcupadas) ? (int) $tpCupoOcupadas : 0;
+                    $maximoCupo = isset($tpCupoMax) ? (int) $tpCupoMax : 0;
+            ?>
+            <p class="tp-cupo">Plazas: <?php echo $ocupadasCupo; ?> / <?php echo $maximoCupo; ?></p>
+            <?php
+                }
+            ?>
             <div class="tp-search-wrap">
                 <span class="tp-search-ico" aria-hidden="true">⌕</span>
                 <input class="tp-search" id="tp-buscar" type="search" placeholder="Search players..." autocomplete="off">
@@ -56,6 +76,15 @@ $tpClaseCard = $tpListaSimple ? "tp-card tp-card-lista" : "tp-card";
                 ?>
                 <span class="tp-col-player">jugador</span>
                 <span class="tp-col-seed">seed</span>
+                <?php
+                    /* Columna extra: solo la ve el creador del torneo. */
+                    if ($tpMostrarOrg)
+                    {
+                ?>
+                <span class="tp-col-acc">acciones</span>
+                <?php
+                    }
+                ?>
                 <?php
                     if (!$tpListaSimple) 
                     {
@@ -116,6 +145,53 @@ $tpClaseCard = $tpListaSimple ? "tp-card tp-card-lista" : "tp-card";
                     </span>
                     <span class="tp-col-seed">#<?= (int) $fila['seed'] ?></span>
                     <?php
+                        /* Acciones: organizador (no el creador) y borrar jugador. */
+                        if ($tpMostrarOrg)
+                        {
+                            $idFilaOrg = isset($fila["id"]) ? (int) $fila["id"] : 0;
+                            $esNpcFila = (strpos((string) $fila["usuario"], "NPC") === 0);
+                            $yaOrgFila = isset($tpOrgIds[$idFilaOrg]);
+                            /* El creador ya gestiona el cuadro: no hay rol extra. */
+                            $esCreadorFila = ($tpIdCreador > 0 && $idFilaOrg === $tpIdCreador);
+                    ?>
+                    <span class="tp-col-acc">
+                        <?php
+                            if (!$esNpcFila && $idFilaOrg > 0)
+                            {
+                                if (!$esCreadorFila)
+                                {
+                                    if ($yaOrgFila)
+                                    {
+                        ?>
+                        <form method="post" class="tp-org-form">
+                            <input type="hidden" name="org_jugador" value="<?= $idFilaOrg ?>">
+                            <input type="hidden" name="org_accion" value="quitar">
+                            <button type="submit" class="tp-org-btn tp-org-btn-off">Quitar organizador</button>
+                        </form>
+                        <?php
+                                    }
+                                    else
+                                    {
+                        ?>
+                        <form method="post" class="tp-org-form">
+                            <input type="hidden" name="org_jugador" value="<?= $idFilaOrg ?>">
+                            <input type="hidden" name="org_accion" value="hacer">
+                            <button type="submit" class="tp-org-btn">Organizador</button>
+                        </form>
+                        <?php
+                                    }
+                                }
+                        ?>
+                        <form method="post" class="tp-org-form" onsubmit="return confirm('¿Borrar a este jugador del torneo?');">
+                            <input type="hidden" name="asi_borrar_jugador" value="<?= $idFilaOrg ?>">
+                            <button type="submit" class="tp-org-btn tp-org-btn-del">Borrar jugador</button>
+                        </form>
+                        <?php
+                            }
+                        ?>
+                    </span>
+                    <?php
+                        }
                         if (!$tpListaSimple) 
                         {
                     ?>

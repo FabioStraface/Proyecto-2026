@@ -13,10 +13,11 @@ class PerfilModel {
         $conexion = Conexion::conectar();
         $sentencia = $conexion->prepare("SELECT p.id, p.id_jugador1, p.id_personaje1,
             p.id_jugador2, p.id_personaje2, p.ganador, p.ronda, p.game, p.pools,
-            p.id_torneo, t.nombre, t.img, t.fecha_inicio, t.fecha_fin, t.lugar,
+            p.id_torneo, t.nombre, t.img, t.fecha_inicio, t.fecha_fin, r.localidad AS lugar,
             t.max_entrant, t.estado, t.id_region
             FROM partidas p
             INNER JOIN torneo t ON t.id_torneo = p.id_torneo
+            INNER JOIN region r ON r.id = t.id_region
             WHERE p.game IS NOT NULL
             AND (p.id_jugador1 = ? OR p.id_jugador2 = ?)
             ORDER BY p.id ASC");

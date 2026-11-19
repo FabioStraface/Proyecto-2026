@@ -4,6 +4,8 @@
 <head>
     <!-- Meta -->
     <meta charset="utf-8">
+    <!-- Base: css/img/enlaces relativos valen tambien en /torneo/13/pool/1 -->
+    <base href="<?= htmlspecialchars(Ruta::baseHref()) ?>">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <!-- The above 3 meta tags *must* come first in the head; any other head content must come *after* these tags -->
@@ -14,8 +16,7 @@
     <!-- Latest Bootstrap min CSS (sigue activo en páginas aún no migradas) -->
     <link rel="stylesheet" href="views/assets/bootstrap/css/bootstrap.min.css">		
     <!-- Google Font -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Poppins:300,400,500,600,700,800"> 
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Oswald:300,400,500,600">			
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Poppins:400,600,700|Oswald:400,500&display=swap">
     <!-- Font Awesome CSS -->
     <link rel="stylesheet" href="views/assets/fonts/font-awesome.min.css">
     <link rel="stylesheet" href="views/assets/fonts/themify-icons.css">
@@ -33,13 +34,7 @@
     <link rel="stylesheet" href="views/assets/css/style.css">			
     <link rel="stylesheet" href="views/assets/css/responsive.css">
     <!-- Tailwind CSS v4: al final para que las utilidades de cabecera/footer no las pise Bootstrap -->
-    <link rel="stylesheet" href="views/assets/css/app.css?v=20261112o">
-    <!-- HTML5 shim and Respond.js IE8 support of HTML5 elements and media queries -->
-    <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
-    <!--[if lt IE 9]>
-        <script src="https://oss.maxcdn.com/html5shiv/3.7.2/html5shiv.min.js"></script>
-        <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
-    <![endif]-->
+    <link rel="stylesheet" href="views/assets/css/app.css?v=20261119ac">
 </head>
 
 <body data-spy="scroll" data-offset="80">
@@ -72,27 +67,22 @@
             <div class="hidden w-full min-[1200px]:block min-[1200px]:w-10/12">
             <nav class="site-navigation relative text-right" role="navigation">
                 <ul class="site-menu main-menu js-clone-nav mr-auto hidden min-[992px]:block">	
+                    <li><a class="nav-link" href="inicio">Inicio</a></li>
                     <li><a class="nav-link" href="about">Sobre Nosotros</a></li>
                     <li><a class="nav-link" href="jugadores">Jugadores</a></li>					 
                         <li><a class="nav-link" href="rankings">Rankings</a></li>									
-                    <li class="has-children">
-                        <a href="porfolio" class="nav-link">Portfolio</a>
-                        <ul class="dropdown">
-                            <li><a href="porfolio-gal" class="nav-link">Galeria</a></li>
-                            <li><a href="porfolio-ind" class="nav-link">Portfolio Individual</a></li>
-                        </ul>
-                    </li>	
-                    <li class="has-children">
-                        <a href="#" class="nav-link">Paginas</a>
-                        <ul class="dropdown">
-                            <li><a href="faq" class="nav-link">FAQ</a></li>
-                            <li><a href="404" class="nav-link">404</a></li>
-                            <li><a href="miembros" class="nav-link">Miembros</a></li>
-                            <li><a href="precios" class="nav-link">Precio</a></li>
-                        </ul>
-                    </li>					
-                    <li><a class="nav-link" href="blog-sidebar">Torneos</a></li>
-                    <li><a class="nav-link" href="contacto">Contacto</a></li>
+                    <li><a class="nav-link" href="<?= Ruta::url('calendario') ?>">Calendario</a></li>
+                    <!-- Torneos: rejilla que era Blog Feo. Sin menu Blog. -->
+                    <li><a class="nav-link" href="<?= Ruta::url('torneos') ?>">Torneos</a></li>
+                    <?php
+                        /* Mis torneos: solo con sesion (los que tu diste de alta). */
+                        if (isset($_SESSION['usuario']))
+                        {
+                    ?>
+                    <li><a class="nav-link" href="<?= Ruta::url('mis-torneos') ?>">Mis torneos</a></li>
+                    <?php
+                        }
+                    ?>
                     <?php
                         if (!isset($_SESSION['usuario']))
                         {
@@ -131,13 +121,17 @@
                             $navFoto = tpFotoJugador($navJug ? $navJug['img'] : "");
                             $navNick = $navJug ? $navJug['usuario'] : (string) $_SESSION['usuario'];
                     ?>
-                    <!-- Avatar: hover (y tap en movil) abre Ver perfil / Cerrar sesion -->
+                    <!-- Avatar: Ver / Editar perfil, Zona admin (solo nick admin) y Cerrar sesion -->
                     <li class="has-children nav-user">
                         <a href="perfil" class="nav-link nav-user-btn" aria-label="<?php echo htmlspecialchars($navNick); ?>">
                             <img class="nav-user-img" src="<?php echo htmlspecialchars($navFoto); ?>" alt="">
                         </a>
                         <ul class="dropdown">
-                            <li><a href="perfil" class="nav-link">Ver perfil</a></li>
+                            <li><a href="<?= Ruta::url('perfil') ?>" class="nav-link">Ver perfil</a></li>
+                            <li><a href="<?= Ruta::url('editar-perfil') ?>" class="nav-link">Editar perfil</a></li>
+                            <?php if (isset($_SESSION['usuario']) && (string) $_SESSION['usuario'] === 'admin'): ?>
+                            <li><a href="<?= htmlspecialchars(Ruta::abs('admin/inicio')) ?>" class="nav-link">Zona admin</a></li>
+                            <?php endif; ?>
                             <li><a href="logout" class="nav-link">Cerrar sesión</a></li>
                         </ul>
                     </li>
@@ -153,4 +147,8 @@
         </div>
         </div>
     </header>
-<!-- END NAVBAR-->		
+<!-- END NAVBAR-->
+<?php
+    /* Aviso: el JS lo coloca en el gris, bajo el tnav o bajo el azul. */
+    Funciones::pintarAvisoOk();
+?>

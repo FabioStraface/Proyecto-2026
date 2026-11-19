@@ -5,14 +5,24 @@
        ============================================================ */
     include("jugar-post.php");
 
+    $eliminatoriaPost = new PartidasController();
+    $poolsPost = isset($_POST['pools']) ? $_POST['pools'] : 0;
+    if (isset($_POST['borrar_set']) && isset($_POST['ronda_letra']))
+    {
+        $eliminatoriaPost->ctrBorrarSetCuadro($_GET['id'], $_POST['ronda_letra'], $poolsPost);
+        header("Location: ".Ruta::abs(Ruta::url("bracket-final", (int) $_GET['id'])));
+        exit;
+    }
     if (isset($_POST['game1']) && isset($_POST['ronda_letra']) && isset($_POST['jugador1']) && isset($_POST['jugador2']))
     {
-        $eliminatoriaPost = new PartidasController();
-        $poolsPost = isset($_POST['pools']) ? $_POST['pools'] : 0;
-        $eliminatoriaPost->ctrReportar($_POST['jugador1'], $_POST['jugador2'], $_GET['id'], $_POST['ronda_letra'], $poolsPost);
+        /* Admin, creador u organizador; el controlador vuelve a comprobarlo. */
+        if (TorneoController::ctrPuedeGestionarCuadro($_GET['id']))
+        {
+            $eliminatoriaPost->ctrReportar($_POST['jugador1'], $_POST['jugador2'], $_GET['id'], $_POST['ronda_letra'], $poolsPost);
+        }
         $idTorneoPost = (int) $_GET['id'];
         $poolPost = isset($_GET['pool']) ? (int) $_GET['pool'] : 1;
-        header("Location: bracket-final&id=".$idTorneoPost."&pool=".$poolPost);
+        header("Location: ".Ruta::abs(Ruta::url("bracket-final", $idTorneoPost)));
         exit;
     }
 
@@ -48,8 +58,9 @@
     include("torneo-nav.php");
 ?>
 
-<section class="bg-[#f4f6f8] px-4 py-6 font-sans">
-    <div class="bp-bracket-page mx-auto">
+<!-- zona-gris: el aviso de editar/borrar entra aqui, dentro del fondo gris. -->
+<section class="zona-gris bg-[#f4f6f8] px-4 py-6 font-sans">
+    <div class="zona-gris-ancho bp-bracket-page mx-auto">
 
         <?php
         if ($marcaInicio > $marcaActual) 

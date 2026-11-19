@@ -1,4 +1,45 @@
-<?php include("cabecera.php"); ?>
+<?php
+/* ============================================================
+   POST ACCIONES: ORGANIZADOR Y BORRAR JUGADOR
+   Antes de pintar cabecera para poder redirigir.
+   Solo el creador del torneo. NPCs no.
+   ============================================================ */
+if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_GET["id"]))
+{
+    $orgCtrl = new TorneoController();
+    $orgVolver = Ruta::abs(Ruta::url("torneo-participantes", (int) $_GET["id"]));
+    if (isset($_POST["org_accion"]) && isset($_POST["org_jugador"]))
+    {
+        $orgRes = $orgCtrl->ctrCambiarOrganizador($_GET["id"], $_POST["org_jugador"], $_POST["org_accion"]);
+        if ($orgRes == "ok")
+        {
+            if ((string) $_POST["org_accion"] == "hacer")
+            {
+                Funciones::avisoOk("Se ha creado el rol de organizador.", "crear");
+            }
+            else
+            {
+                Funciones::avisoOk("Se ha borrado el rol de organizador.", "borrar");
+            }
+        }
+        header("Location: ".$orgVolver);
+        exit;
+    }
+    /* Borrar inscrito: misma accion que en Asistentes. */
+    if (isset($_POST["asi_borrar_jugador"]))
+    {
+        $borRes = $orgCtrl->ctrQuitarJugadorDelTorneo($_GET["id"], $_POST["asi_borrar_jugador"]);
+        if ($borRes == "ok")
+        {
+            Funciones::avisoOk("Se ha borrado al jugador de este torneo.", "borrar");
+        }
+        header("Location: ".$orgVolver);
+        exit;
+    }
+}
+
+include("cabecera.php");
+?>
 
 <section class="section-top" style="background-image: url(views/assets/img/bg/section-top.png);background-size:cover; background-position: center center;">
     <div class="container">
@@ -43,5 +84,9 @@
     include("torneo-nav.php");
     /* En participantes solo lista: nick + seed, sin puesto ni W-L */
     $tpListaSimple = true;
+    /* Botones de rol: solo el creador, torneo abierto. */
+    $tpMostrarOrg = TorneoController::ctrEsCreadorTorneo((int) $_GET["id"]) && empty($valor["estado"]);
+    $tpOrgIds = $tpMostrarOrg ? UsuariosModel::mdlIdsOrganizadoresTorneo((int) $_GET["id"]) : array();
+    $tpIdCreador = isset($valor["id_usuario"]) ? (int) $valor["id_usuario"] : 0;
     include("torneo-standing.php");
 ?>

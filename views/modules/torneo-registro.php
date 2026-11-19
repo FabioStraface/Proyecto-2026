@@ -126,28 +126,31 @@ foreach ($standingReg as $filaIds)
         tabindex="0"
         <?php echo trPmAttrsOpen($idJugReg, $idRegTorneo, $nickReg, $emojiReg, $txtPuestoReg, $wlReg, (int) $filaReg['seed'], $maxReg, $nombreEvReg); ?>
     >
-        <span class="tr-reg-char" aria-hidden="true"><?php echo $emojiReg; ?></span>
-        <span class="tr-reg-nick"><?php echo htmlspecialchars($nickReg); ?></span>
-        <span class="tr-reg-seed">#<?php echo (int) $filaReg['seed']; ?></span>
-        <img class="tr-reg-flag" src="<?php echo htmlspecialchars($srcFlagReg); ?>" alt="">
-        <span class="tr-reg-wl"><?php echo htmlspecialchars($wlReg); ?></span>
-        <span class="tr-reg-mov">
-            <?php
-                if ($deltaReg > 0)
-                {
-            ?>
-            <span class="rk-tri rk-tri-up"></span>
-            <span class="rk-delta rk-delta-up"><?php echo $deltaReg; ?></span>
-            <?php
-                }
-                elseif ($deltaReg < 0)
-                {
-            ?>
-            <span class="rk-tri rk-tri-down"></span>
-            <span class="rk-delta rk-delta-down"><?php echo -$deltaReg; ?></span>
-            <?php
-                }
-            ?>
+        <!-- Bloque izquierdo: nick crece y come el hueco hasta el puesto. -->
+        <span class="tr-reg-info">
+            <span class="tr-reg-char" aria-hidden="true"><?php echo $emojiReg; ?></span>
+            <span class="tr-reg-nick"><?php echo htmlspecialchars($nickReg); ?></span>
+            <span class="tr-reg-seed">#<?php echo (int) $filaReg['seed']; ?></span>
+            <img class="tr-reg-flag" src="<?php echo htmlspecialchars($srcFlagReg); ?>" alt="">
+            <span class="tr-reg-wl"><?php echo htmlspecialchars($wlReg); ?></span>
+            <span class="tr-reg-mov">
+                <?php
+                    if ($deltaReg > 0)
+                    {
+                ?>
+                <span class="rk-tri rk-tri-up"></span>
+                <span class="rk-delta rk-delta-up"><?php echo $deltaReg; ?></span>
+                <?php
+                    }
+                    elseif ($deltaReg < 0)
+                    {
+                ?>
+                <span class="rk-tri rk-tri-down"></span>
+                <span class="rk-delta rk-delta-down"><?php echo -$deltaReg; ?></span>
+                <?php
+                    }
+                ?>
+            </span>
         </span>
         <span class="tr-reg-place"><?php echo htmlspecialchars($txtPuestoReg); ?></span>
     </div>

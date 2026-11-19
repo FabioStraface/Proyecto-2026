@@ -1,11 +1,22 @@
-<?php include("cabecera.php"); ?>	
-
 <?php
+    /* ============================================================
+       FICHA DEL TORNEO
+       Sin id valido (p.ej. Blog Individual de la plantilla) no pinto
+       la ficha: redirijo al listado ANTES de cabecera, para poder
+       enviar Location.
+       ============================================================ */
     $torneo = new TorneoController();
-    $valor = $torneo->ctrSacarTorneo($_GET['id']);
+    $idFichaTorneo = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+    $valor = ($idFichaTorneo > 0) ? $torneo->ctrSacarTorneo($idFichaTorneo) : false;
+    if (!$valor)
+    {
+        header("Location: ".Ruta::abs(Ruta::url("torneos")));
+        exit;
+    }
     $jugadores = new UsuarioController();
     $jugador = $jugadores->ctrSacarUsuario($valor['id_usuario']);
 ?>
+<?php include("cabecera.php"); ?>	
 
 <!-- START SECTION TOP -->
     <section class="section-top" style="background-image: url(views/assets/img/bg/section-top.png);background-size:cover; background-position: center center;">
@@ -28,10 +39,9 @@
                 <div class="col-lg-8 col-sm-12 col-xs-12">
                     <div class="post-slide-blog">
                         <div class="blog-img bc_bottom">
-                            <img src="views/assets/img/blog/<?= $valor['img'] ?>" class="img-fluid" alt="image" />
+                            <img src="views/assets/img/blog/<?= $valor['img'] ?>" class="img-fluid tor-cover" alt="image" />
                         </div>
                         <p><?= $valor['descripcion'] ?></p>
-                        <?php include("torneo-registro.php"); ?>
                     </div>
                     <div class="author_part">
                         <h3 class="blog_head_title">AUTOR: <?= $jugador['usuario'] ?></h3>

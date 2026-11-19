@@ -26,6 +26,7 @@
             <input type="hidden" name="jugador2" id="mr-jugador2" value="">
             <input type="hidden" name="seed1" id="mr-seed1" value="">
             <input type="hidden" name="seed2" id="mr-seed2" value="">
+            <input type="hidden" name="editar_set" id="mr-editar-set" value="">
             <p class="mm-form-help">Elige el personaje de cada jugador (abre el roster) y quién ha ganado cada game.</p>
             <div id="mm-report-games" class="mm-games"></div>
             <div class="mm-form-actions">
