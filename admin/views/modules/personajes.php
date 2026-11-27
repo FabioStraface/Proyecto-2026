@@ -89,7 +89,13 @@ $lista = AdminModel::mdlListarPersonajesConUso();
                                         data-action="personajes"
                                         data-campo="borrar_personaje"
                                         data-id="<?php echo (int) $p["id"]; ?>"
-                                        data-nombre="<?php echo htmlspecialchars((string) $p["nombre"], ENT_QUOTES, "UTF-8"); ?>">Borrar</button>
+                                        data-titulo="<?php echo htmlspecialchars("¿Borrar el personaje «".$p["nombre"]."»?", ENT_QUOTES, "UTF-8"); ?>"
+                                        data-intro="Si aceptas se perderá exactamente esto:"
+                                        data-items="<?php echo htmlspecialchars(AdminController::ctrAttrLista(array(
+                                            "El personaje «".$p["nombre"]."» del roster.",
+                                            "No está usado en ninguna partida.",
+                                            "Esta acción no se puede deshacer."
+                                        )), ENT_QUOTES, "UTF-8"); ?>">Borrar</button>
                                     <?php endif; ?>
                                 </td>
                             </tr>

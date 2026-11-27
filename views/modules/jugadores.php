@@ -87,7 +87,7 @@
                             {
                                 $foto = "default.png";
                             }
-                            $srcFoto = "views/assets/img/blog/".htmlspecialchars($foto);
+                            $srcFoto = "views/assets/img/blog/".htmlspecialchars($foto)."?v=3";
                             $nickJug = $jug['usuario'];
                             $idJugCard = (int) $jug['id'];
                             $puestoJug = isset($puestoRankJug[$nickJug]) ? (int) $puestoRankJug[$nickJug] : 0;
@@ -101,7 +101,7 @@
                             <div class="jug-foto-wrap">
                                 <img src="<?php echo $srcFoto; ?>" class="img-fluid jug-foto" alt="" />
                             </div>
-                            <h3><?php echo htmlspecialchars($nickJug); ?></h3>
+                            <h3 title="<?php echo htmlspecialchars($nickJug, ENT_QUOTES, "UTF-8"); ?>"><?php echo htmlspecialchars($nickJug, ENT_QUOTES, "UTF-8"); ?></h3>
                             <div class="jug-meta">
                                 <?php
                                     if ($puestoJug > 0 && $tempPubJug > 0)

@@ -43,12 +43,22 @@ $datos = $adminCtrl->ctrListarJugadores();
                             <a class="btn btn-sm btn-outline-secondary" href="<?php echo htmlspecialchars(AdminRuta::absPublico("perfil/".(int) $j["id"]), ENT_QUOTES, "UTF-8"); ?>">Ver</a>
                             <a class="btn btn-sm btn-primary" href="jugador-editar/<?php echo (int) $j["id"]; ?>">Editar</a>
                             <?php if (!$esAdminFila): ?>
+                            <?php
+                                $avisoJ = $adminCtrl->ctrAvisoBorrarJugador($j);
+                                if (!empty($avisoJ["puede"]))
+                                {
+                            ?>
                             <button type="button" class="btn btn-sm btn-danger"
                                 data-toggle="modal" data-target="#borrarModal"
                                 data-action="jugadores"
                                 data-campo="borrar_jugador"
                                 data-id="<?php echo (int) $j["id"]; ?>"
-                                data-nombre="<?php echo htmlspecialchars((string) $j["usuario"], ENT_QUOTES, "UTF-8"); ?>">Borrar</button>
+                                data-titulo="<?php echo htmlspecialchars($avisoJ["titulo"], ENT_QUOTES, "UTF-8"); ?>"
+                                data-intro="<?php echo htmlspecialchars($avisoJ["intro"], ENT_QUOTES, "UTF-8"); ?>"
+                                data-items="<?php echo htmlspecialchars(AdminController::ctrAttrLista($avisoJ["items"]), ENT_QUOTES, "UTF-8"); ?>">Borrar</button>
+                            <?php
+                                }
+                            ?>
                             <?php endif; ?>
                         </td>
                     </tr>

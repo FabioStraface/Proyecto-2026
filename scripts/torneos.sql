@@ -5,6 +5,7 @@
    el resto, debajo y no muy lejos del top 50.
    Games: favorito gana 2-7, favorito pierde 20-40.
    12 torneos jugados (6 de 32 y 6 de 64) + 4 de noviembre 2026 sin partidas.
+   descripcion: texto extra de cada ficha (no repetir precio, plazas ni formato).
    ============================================================ */
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 SET NAMES utf8mb4;
@@ -384,6 +385,7 @@ CREATE TABLE `torneo` (
  `img` varchar(150) NOT NULL DEFAULT 'torneo_default.png',
  `max_entrant` INT(5) NOT NULL CHECK (`max_entrant` IN (32, 64)),
  `estado` BOOLEAN NOT NULL DEFAULT false,
+ `precio` DECIMAL(5,2) NOT NULL DEFAULT 5.00,
  `id_ranking` int(5) NOT NULL,
  `id_region` int(5) NOT NULL,
  `id_usuario` int(5) NOT NULL,
@@ -391,23 +393,23 @@ CREATE TABLE `torneo` (
   CONSTRAINT fk_region_torneo FOREIGN KEY (id_region) REFERENCES region(id) ON DELETE restrict ON UPDATE cascade,
   CONSTRAINT fk_jugador_torneo FOREIGN KEY (id_usuario) REFERENCES jugador(id) ON DELETE restrict ON UPDATE cascade
 );
-INSERT INTO `torneo` (`id_torneo`, `nombre`, `descripcion`, `fecha_inicio`, `fecha_fin`, `img`, `max_entrant`, `estado`,`id_ranking`, `id_region`, `id_usuario`) VALUES
-(1, 'Circuito Nacional', 'Primera parada del circuito. Cuadro de 32 con 4 pools y Top 16.', '2025-02-15 10:00:00', '2025-02-16 21:00:00', '2.jpg', 32, 1, 1, 2, 2),
-(2, 'Copa Interregional', 'Open de 64: 4 pools de 16 y Top 16 final.', '2025-04-12 10:00:00', '2025-04-13 21:00:00', '3.jpg', 64, 1, 2, 3, 2),
-(3, 'Open de Primavera', 'Open de primavera, cuadro de 32.', '2025-06-08 10:00:00', '2025-06-09 21:00:00', '1.jpg', 32, 1, 3, 4, 2),
-(4, 'Liga de Verano', 'Liga estival con 64 inscritos.', '2025-08-16 10:00:00', '2025-08-17 21:00:00', '2.jpg', 64, 1, 4, 6, 2),
-(5, 'Trofeo Autonomico', 'Trofeo autonomico de 32 plazas.', '2025-10-11 10:00:00', '2025-10-12 21:00:00', '3.jpg', 32, 1, 5, 5, 2),
-(6, 'Copa de Otono', 'Copa de otono, cuadro de 64.', '2025-12-06 10:00:00', '2025-12-07 21:00:00', '1.jpg', 64, 1, 6, 7, 2),
-(7, 'Open Invernal', 'Open invernal de 32.', '2026-02-14 10:00:00', '2026-02-15 21:00:00', '2.jpg', 32, 1, 7, 1, 2),
-(8, 'Challenger Nacional', 'Challenger nacional de 64.', '2026-04-11 10:00:00', '2026-04-12 21:00:00', '3.jpg', 64, 1, 8, 8, 2),
-(9, 'Masters de Primavera', 'Masters de 32 con el mejor nivel del semestre.', '2026-06-07 10:00:00', '2026-06-08 21:00:00', '1.jpg', 32, 1, 9, 2, 2),
-(10, 'Copa del Circuito', 'Copa del circuito, 64 jugadores.', '2026-07-18 10:00:00', '2026-07-19 21:00:00', '2.jpg', 64, 1, 10, 3, 2),
-(11, 'Open de Final de Verano', 'Open de 32 al final del verano.', '2026-09-12 10:00:00', '2026-09-13 21:00:00', '3.jpg', 32, 1, 11, 4, 2),
-(12, 'Invitational de Otono', 'Invitational de 64 segun el ranking vigente.', '2026-10-25 10:00:00', '2026-10-26 21:00:00', '1.jpg', 64, 1, 12, 6, 2),
-(13, 'Open de Noviembre', 'Open de 64 en curso. Inscritos segun ranking vigente.', '2026-11-19 10:00:00', '2026-11-22 21:00:00', '1.jpg', 64, 0, 1, 6, 2),
-(14, 'Copa Relampago', 'Copa relampago de 32. Cuadro cerrado, a la espera de pools.', '2026-11-19 10:00:00', '2026-11-22 21:00:00', '2.jpg', 32, 0, 1, 2, 2),
-(15, 'Masters de Fin de Mes', 'Masters de 64. Inscripciones aun abiertas.', '2026-11-26 10:00:00', '2026-11-29 21:00:00', '3.jpg', 64, 0, 1, 3, 2),
-(16, 'Challenger Express', 'Challenger de 32. Todavia no hay inscritos.', '2026-11-26 10:00:00', '2026-11-29 21:00:00', '1.jpg', 32, 0, 1, 4, 2);
+INSERT INTO `torneo` (`id_torneo`, `nombre`, `descripcion`, `fecha_inicio`, `fecha_fin`, `img`, `max_entrant`, `estado`, `precio`, `id_ranking`, `id_region`, `id_usuario`) VALUES
+(1, 'Circuito Nacional', 'Primera parada del año en Sevilla: mucha gente entra al circuito aquí. El staff explica en voz alta cómo se reporta y dónde se consulta el standing. Hay mesa de información junto a la entrada y lista impresa de grupos. Si se rompe una mesa, se mueve el enfrentamiento a la siguiente libre sin tocar el orden del cuadro. El domingo no se reabren pools: lo pendiente del sábado se acaba a primera hora y luego arranca el Top 16. Traed DNI o documento; el local no guarda plaza a quien llega tarde.', '2025-02-15 10:00:00', '2025-02-16 21:00:00', '2.jpg', 32, 1, 5.00, 1, 2, 2),
+(2, 'Copa Interregional', 'Madrid concentra viajeros de todas las regiones: no es un cerrado por comunidad. El seed usa el ranking nacional, no el de una sola costa, para que quien viaja no quede al fondo. Control de aforo en puerta; sin lista o espera no se entra. Quien pierda temprano puede quedarse de público, sin ocupar silla de inscrito. Traed auriculares; el recinto no presta material.', '2025-04-12 10:00:00', '2025-04-13 21:00:00', '3.jpg', 64, 1, 8.00, 2, 3, 2),
+(3, 'Open de Primavera', 'Cita de mitad de año en Barcelona para quien quiere un último empujón antes del recuento del semestre. Sala única, un solo reloj de ronda, sin escenarios secundarios. En semifinales se pide no pasar por detrás de quien está en mesa. La cocina cierra a hora fija: merendad antes. Si venís de fuera, dejad margen de tren para el check-in.', '2025-06-08 10:00:00', '2025-06-09 21:00:00', '1.jpg', 32, 1, 5.50, 3, 4, 2),
+(4, 'Liga de Verano', 'Agosto en Valencia pide agua y sombra: hay pausas entre bloques para no encadenar cinco rondas seguidas. El recinto deja botellas en mesa, no latas junto al cableado. El domingo el Top 16 empieza temprano; quien llegue tarde pierde la ronda. Dormid cerca si venís de otra región. Cualquiera con plaza pagada entra, aunque el ranking sea bajo.', '2025-08-16 10:00:00', '2025-08-17 21:00:00', '2.jpg', 64, 1, 7.50, 4, 6, 2),
+(5, 'Trofeo Autonomico', 'Málaga cuida el Trofeo como cita de región, abierta a visitantes. El staff reserva dos wildcards locales, anunciadas en la ficha antes del seed definitivo. La sala es íntima: silencio en semifinales y sillas de inscrito que no se ceden. El Trofeo se entrega al campeón el domingo; el resto del podium sale del standing, no de votación. Mochila en consigna, no en mesa.', '2025-10-11 10:00:00', '2025-10-12 21:00:00', '3.jpg', 32, 1, 6.00, 5, 5, 2),
+(6, 'Copa de Otono', 'Último open grande del año en Murcia antes del receso. Abrigo en la calle y manga corta en sala. El corte de seed se cuelga en la puerta el viernes. Quien quede fuera de las 64 puede ir de público. Un retraso de tren el sábado no rehace los grupos: o llegáis al check-in o entra la espera. Las primeras filas del Top 16 son para inscritos ya eliminados.', '2025-12-06 10:00:00', '2025-12-07 21:00:00', '1.jpg', 64, 1, 9.00, 6, 7, 2),
+(7, 'Open Invernal', 'Huelva es parada pequeña y se nota: todo el mundo oye la misma llamada de ronda. Local cubierto y con calefacción; el check-in sigue siendo obligatorio. No hay escenario elevado. Quien vuelva de parón largo debe mirar su seed el viernes, no el sábado a las diez. Si llueve, el acceso no cambia y el cuadro no se retrasa.', '2026-02-14 10:00:00', '2026-02-15 21:00:00', '2.jpg', 32, 1, 5.00, 7, 1, 2),
+(8, 'Challenger Nacional', 'Cádiz pide viaje con tiempo: el Challenger no mueve el check-in por ferries ni atascos. Aquí no hay wildcards. En las rondas finales hay juez sentado. La cuota cubre recinto y personal, no hospedaje. Un Challenger deja huella en el ranking. Fair play primero: insultos o retraso reiterado pueden acabar en expulsión de sala sin devolución.', '2026-04-11 10:00:00', '2026-04-12 21:00:00', '3.jpg', 64, 1, 10.00, 8, 8, 2),
+(9, 'Masters de Primavera', 'Masters en Sevilla: silencio real en mesa central y sin sillas extra pegadas al monitor. El corte se publica el lunes y no se discute el viernes en cola. Quien no haya competido en el semestre casi nunca entra. Confirmad plaza el viernes; el sábado el cuadro ya no se mueve salvo fuerza mayor. La final se anuncia por megafonía.', '2026-06-07 10:00:00', '2026-06-08 21:00:00', '1.jpg', 32, 1, 12.00, 9, 2, 2),
+(10, 'Copa del Circuito', 'Gran premio de mitad de verano en Madrid. Si hay empate de puntos, paga antes y sales delante en el seed. El boletín del jueves manda sobre lo dicho en un chat. No os sentéis en Top 16 si aún tenéis losers de pool. El corte de las 21:00 del domingo es real. Agua, merienda y cables fuera del suelo. Abandonar sin avisar resta prioridad en la siguiente Copa.', '2026-07-18 10:00:00', '2026-07-19 21:00:00', '2.jpg', 64, 1, 8.50, 10, 3, 2),
+(11, 'Open de Final de Verano', 'Última cita de 32 antes del otoño en Barcelona. Muchos vienen a cerrar racha, no a experimentar. El local cierra pronto el domingo: ronda cada hora en punto. Quien solo pueda el sábado no debería ocupar plaza. Traed cargador; no hay enchufes para todo el aforo. El campeón se anuncia en sala y la ficha se actualiza al cerrar el evento.', '2026-09-12 10:00:00', '2026-09-13 21:00:00', '3.jpg', 32, 1, 6.50, 11, 4, 2),
+(12, 'Invitational de Otono', 'No es un sorteo: el corte de ranking es la puerta. Si hay baja, entra el siguiente del ranking, aunque no haya escrito al staff. Lista congelada 72 horas para que podáis comprar billete. Valencia a finales de octubre pide plan B de tren. Alojamiento por vuestra cuenta. Quien quede fuera del corte puede ir de público. No es un amistoso de salón.', '2026-10-25 10:00:00', '2026-10-26 21:00:00', '1.jpg', 64, 1, 11.00, 12, 6, 2),
+(13, 'Open de Noviembre', 'Evento en curso en Valencia: el cupo de 64 ya está cerrado. Varios días de diciembre permiten pools sin empujar todo a un domingo. El standing se mueve con cada resultado; mirad la ficha antes de preguntar en sala. Las rondas no se repiten por ausencia si el rival estaba listo. El público no ocupa silla de inscrito. Leed los avisos el mismo día.', '2026-11-19 10:00:00', '2026-11-22 21:00:00', '1.jpg', 64, 0, 7.00, 1, 6, 2),
+(14, 'Copa Relampago', 'Ritmo corto en Sevilla: el cuadro de 32 ya está cerrado, a la espera de pools. Relámpago significa menos huecos vacíos entre rondas, no caos. Sin lista de espera pagada, una baja no se cubre. Estad pendientes de la ficha desde por la mañana: el mismo día se puede pasar de sin grupos a primera ronda. Traed el material; el staff no presta cascos.', '2026-11-19 10:00:00', '2026-11-22 21:00:00', '2.jpg', 32, 0, 5.00, 1, 2, 2),
+(15, 'Masters de Fin de Mes', 'Inscripciones aún abiertas en Madrid. El pago es lo que os pone en la lista, no un mensaje al organizador. El seed se mueve mientras haya altas y se congela al cerrar. Las pools no se publican antes, para no rehacerlas cada hora. Quien llegue tarde al seed se sienta donde le toque. No hay una segunda lista en otro sitio: solo esta ficha.', '2026-11-26 10:00:00', '2026-11-29 21:00:00', '3.jpg', 64, 0, 9.50, 1, 3, 2),
+(16, 'Challenger Express', 'Todavía no hay inscritos: la ficha existe para que os apuntéis ahora. Hasta que no haya lista, no hay pools que mirar. El seed de los primeros se irá moviendo cuando entren otros. Si no se cubre un mínimo razonable, se anula y se devuelve. El Express no espera semanas con dos inscritos y el recinto reservado. Pagad plaza y esperad el aviso de cierre.', '2026-11-26 10:00:00', '2026-11-29 21:00:00', '1.jpg', 32, 0, 6.00, 1, 4, 2);
 
 CREATE TABLE `partidas` (
  `id` int(5) NOT NULL PRIMARY KEY AUTO_INCREMENT,

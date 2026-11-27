@@ -35,7 +35,7 @@ if (!isset($mostrarRegistroBlog))
         if ($mostrarRegistroBlog)
         {
     ?>
-    <a class="<?php echo $claseRegBlog; ?>" href="<?php echo htmlspecialchars(Ruta::url("torneo", $idNavBlog, array("vista" => "registro")), ENT_QUOTES, "UTF-8"); ?>">Registrate al torneo</a>
+    <a class="<?php echo $claseRegBlog; ?>" href="<?php echo htmlspecialchars(Ruta::url("torneo", $idNavBlog, array("vista" => "registro")), ENT_QUOTES, "UTF-8"); ?>">Regístrate al torneo</a>
     <?php
         }
         elseif (!$sinIniciarNavBlog)

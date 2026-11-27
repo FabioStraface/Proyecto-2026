@@ -82,6 +82,19 @@ include("cabecera.php");
                     $valFin = $hayPost && isset($_POST["fecha_fin"]) ? (string) $_POST["fecha_fin"] : ($finSql !== "" ? date("Y-m-d\\TH:i", strtotime($finSql)) : "");
                     $valCuadro = $hayPost && isset($_POST["max_entrant"]) ? (int) $_POST["max_entrant"] : ($torneoEdit ? (int) $torneoEdit["max_entrant"] : 32);
                     $valRegion = $hayPost && isset($_POST["id_region"]) ? (int) $_POST["id_region"] : ($torneoEdit ? (int) $torneoEdit["id_region"] : 0);
+                    /* Cuota de inscripcion: 5 a 20 euros. */
+                    if ($hayPost && isset($_POST["precio"]))
+                    {
+                        $valPrecio = (float) str_replace(",", ".", trim((string) $_POST["precio"]));
+                    }
+                    elseif ($torneoEdit && isset($torneoEdit["precio"]) && is_numeric($torneoEdit["precio"]))
+                    {
+                        $valPrecio = (float) $torneoEdit["precio"];
+                    }
+                    else
+                    {
+                        $valPrecio = 5.00;
+                    }
                     $imgActual = $torneoEdit ? basename((string) $torneoEdit["img"]) : "";
                     $actionForm = $esEdicion
                         ? Ruta::url("mis-torneos", $idEdit, array("vista" => "editar"))
@@ -118,21 +131,21 @@ include("cabecera.php");
                                     else
                                     {
                                 ?>
-                                <p class="mt-form-hint">Opcional. Si no eliges imagen, se usara la de por defecto.</p>
+                                <p class="mt-form-hint">Opcional. Si no eliges imagen, se usará la de por defecto.</p>
                                 <?php
                                     }
                                 ?>
                             </div>
                         </div>
                         <div>
-                            <label class="mt-form-lab" for="mt_desc">Descripcion</label>
+                            <label class="mt-form-lab" for="mt_desc">Descripción</label>
                             <textarea class="mt-form-inp mt-form-area" id="mt_desc" name="descripcion" required maxlength="4000" rows="3"><?php echo htmlspecialchars($valDesc, ENT_QUOTES, "UTF-8"); ?></textarea>
                         </div>
                         <div class="mt-form-row mt-form-row-3">
                             <div>
                                 <label class="mt-form-lab" for="mt_ini">Inicio</label>
                                 <input class="mt-form-inp" id="mt_ini" name="fecha_inicio" type="datetime-local" required min="<?php echo htmlspecialchars($minIniManana, ENT_QUOTES, "UTF-8"); ?>" value="<?php echo htmlspecialchars($valIni, ENT_QUOTES, "UTF-8"); ?>">
-                                <p class="mt-form-hint">El inicio tiene que ser a partir de manana.</p>
+                                <p class="mt-form-hint">El inicio tiene que ser a partir de mañana.</p>
                             </div>
                             <div>
                                 <label class="mt-form-lab" for="mt_fin">Fin</label>
@@ -146,9 +159,15 @@ include("cabecera.php");
                                 </select>
                             </div>
                         </div>
-                        <div>
-                            <label class="mt-form-lab" for="mt_region">Region</label>
-                            <select class="mt-form-inp" id="mt_region" name="id_region" required>
+                        <div class="mt-form-row">
+                            <div>
+                                <label class="mt-form-lab" for="mt_precio">Precio (€)</label>
+                                <input class="mt-form-inp" id="mt_precio" name="precio" type="number" required min="5" max="20" step="0.01" value="<?php echo htmlspecialchars(number_format($valPrecio, 2, ".", ""), ENT_QUOTES, "UTF-8"); ?>">
+                                <p class="mt-form-hint">Cuota de inscripción. Entre 5,00 € y 20,00 €.</p>
+                            </div>
+                            <div>
+                                <label class="mt-form-lab" for="mt_region">Región</label>
+                                <select class="mt-form-inp" id="mt_region" name="id_region" required>
                                 <?php
                                     foreach ($listaRegiones as $reg)
                                     {
@@ -159,7 +178,8 @@ include("cabecera.php");
                                 <?php
                                     }
                                 ?>
-                            </select>
+                                </select>
+                            </div>
                         </div>
                         <div class="mt-form-actions">
                             <button type="submit" class="bt-ins-btn"><?php echo $esEdicion ? "Guardar" : "Crear torneo"; ?></button>
@@ -203,8 +223,8 @@ include("cabecera.php");
             ?>
             <!-- Vacio: aviso grande y boton que abre el formulario. -->
             <div class="mt-empty">
-                <h2>Si no tienes ningun torneo, crea uno</h2>
-                <p>Todavia no has dado de alta ningun torneo. Empieza aqui.</p>
+                <h2>Si no tienes ningún torneo, crea uno</h2>
+                <p>Todavía no has dado de alta ningún torneo. Empieza aquí.</p>
                 <a class="bt-ins-btn mt-empty-btn" href="<?php echo htmlspecialchars(Ruta::url("mis-torneos", 0, array("vista" => "crear")), ENT_QUOTES, "UTF-8"); ?>">Crear torneo</a>
             </div>
             <?php
@@ -218,6 +238,7 @@ include("cabecera.php");
                     <i class="fa fa-plus"></i> Nuevo torneo
                 </a>
             </div>
+            <!-- Rejilla: el hueco entre tarjetas lo marca app.css (columnas). -->
             <div class="row text-center">
                 <?php
                     foreach ($valores as $valor)
@@ -230,26 +251,37 @@ include("cabecera.php");
                             $imgNom = "torneo_default.png";
                         }
                         $hrefFicha = Ruta::url("torneo", (int) $valor["id_torneo"]);
+                        $nomTor = (string) $valor["nombre"];
+                        $descTor = (string) $valor["descripcion"];
                 ?>
                 <div class="col-lg-4 col-sm-6 col-xs-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s" data-wow-offset="0">
                     <div class="home_single_blog">
-                        <img src="views/assets/img/blog/<?php echo htmlspecialchars($imgNom, ENT_QUOTES, "UTF-8"); ?>" class="img-fluid tor-cover" alt="" />
+                        <img src="views/assets/img/blog/<?php echo htmlspecialchars($imgNom, ENT_QUOTES, "UTF-8"); ?>?v=3" class="img-fluid tor-cover" alt="" />
                         <div class="home_blog_content">
                             <div class="blog_title_info">
-                                <h2><a href="<?php echo htmlspecialchars($hrefFicha, ENT_QUOTES, "UTF-8"); ?>"><?php echo htmlspecialchars((string) $valor["nombre"], ENT_QUOTES, "UTF-8"); ?></a></h2>
+                                <h2><a href="<?php echo htmlspecialchars($hrefFicha, ENT_QUOTES, "UTF-8"); ?>" title="<?php echo htmlspecialchars($nomTor, ENT_QUOTES, "UTF-8"); ?>"><?php echo htmlspecialchars($nomTor, ENT_QUOTES, "UTF-8"); ?></a></h2>
                                 <span><?php echo date("d/m/Y", strtotime($valor["fecha_inicio"])); ?> - <?php echo date("d/m/Y", strtotime($valor["fecha_fin"])); ?></span>
                                 <span><a href="<?php echo htmlspecialchars($hrefFicha, ENT_QUOTES, "UTF-8"); ?>"><?php echo htmlspecialchars((string) $localidad, ENT_QUOTES, "UTF-8"); ?></a></span>
                             </div>
-                            <p><?php echo htmlspecialchars((string) $valor["descripcion"], ENT_QUOTES, "UTF-8"); ?></p>
+                            <p title="<?php echo htmlspecialchars($descTor, ENT_QUOTES, "UTF-8"); ?>"><?php echo htmlspecialchars($descTor, ENT_QUOTES, "UTF-8"); ?></p>
                             <a class="home_b_btn" href="<?php echo htmlspecialchars($hrefFicha, ENT_QUOTES, "UTF-8"); ?>">Leer más</a>
-                            <!-- Solo Mis torneos: editar y borrar los que creaste. -->
+                            <!-- Solo Mis torneos: editar y borrar (si la temporada lo permite). -->
                             <div class="mt-card-acciones">
                                 <a class="mt-btn-edit" href="<?php echo htmlspecialchars(Ruta::url("mis-torneos", (int) $valor["id_torneo"], array("vista" => "editar")), ENT_QUOTES, "UTF-8"); ?>">Editar</a>
-                                <form method="post" action="<?php echo htmlspecialchars(Ruta::url("mis-torneos"), ENT_QUOTES, "UTF-8"); ?>" class="mt-card-del-form" onsubmit="return confirm('¿Borrar este torneo? Se quitaran inscritos y partidas.');">
-                                    <input type="hidden" name="mt_borrar_torneo" value="1">
-                                    <input type="hidden" name="id" value="<?php echo (int) $valor["id_torneo"]; ?>">
-                                    <button type="submit" class="mt-btn-del">Borrar</button>
-                                </form>
+                                <?php
+                                    $puedeMt = $torneoCtrl->ctrPuedeBorrarTorneo($valor);
+                                    if ($puedeMt["ok"])
+                                    {
+                                        $lineasMt = $torneoCtrl->ctrLineasAvisoBorrarTorneo($valor);
+                                ?>
+                                <button type="button" class="mt-btn-del js-mt-del"
+                                    data-id="<?php echo (int) $valor["id_torneo"]; ?>"
+                                    data-titulo="<?php echo htmlspecialchars("¿Borrar el torneo «".$nomTor."»?", ENT_QUOTES, "UTF-8"); ?>"
+                                    data-intro="Si aceptas se perderá exactamente esto:"
+                                    data-items="<?php echo htmlspecialchars(implode("||", $lineasMt), ENT_QUOTES, "UTF-8"); ?>">Borrar</button>
+                                <?php
+                                    }
+                                ?>
                             </div>
                         </div>
                     </div>
@@ -276,3 +308,63 @@ include("cabecera.php");
             ?>
         </div>
     </section>
+
+    <!-- Modal: confirmar borrado del torneo (Aceptar / Cancelar) -->
+    <div id="mt-del-modal" class="mt-del-overlay" hidden>
+        <div class="mt-del-card" role="dialog" aria-modal="true" aria-labelledby="mt-del-titulo">
+            <button type="button" class="mt-del-x js-mt-del-cerrar" aria-label="Cerrar">&times;</button>
+            <h3 id="mt-del-titulo" class="mt-del-titulo">¿Borrar este torneo?</h3>
+            <p id="mt-del-intro" class="mt-del-intro">Si aceptas se perderá exactamente esto:</p>
+            <ul id="mt-del-lista" class="mt-del-lista"></ul>
+            <form method="post" action="<?php echo htmlspecialchars(Ruta::url("mis-torneos"), ENT_QUOTES, "UTF-8"); ?>" class="mt-del-acciones" id="mt-del-form">
+                <input type="hidden" name="mt_borrar_torneo" value="1">
+                <input type="hidden" name="id" id="mt-del-id" value="">
+                <button type="button" class="mt-del-cancelar js-mt-del-cerrar">Cancelar</button>
+                <button type="submit" class="mt-btn-del">Aceptar</button>
+            </form>
+        </div>
+    </div>
+    <script>
+    (function () {
+        var overlay = document.getElementById("mt-del-modal");
+        var titulo = document.getElementById("mt-del-titulo");
+        var intro = document.getElementById("mt-del-intro");
+        var lista = document.getElementById("mt-del-lista");
+        var idCampo = document.getElementById("mt-del-id");
+        if (!overlay) {
+            return;
+        }
+        function cerrar() {
+            overlay.classList.remove("is-open");
+            overlay.setAttribute("hidden", "hidden");
+        }
+        document.querySelectorAll(".js-mt-del").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                var items = (btn.getAttribute("data-items") || "").split("||");
+                titulo.textContent = btn.getAttribute("data-titulo") || "¿Borrar este torneo?";
+                intro.textContent = btn.getAttribute("data-intro") || "";
+                idCampo.value = btn.getAttribute("data-id") || "";
+                lista.innerHTML = "";
+                items.forEach(function (txt) {
+                    txt = (txt || "").replace(/^\s+|\s+$/g, "");
+                    if (!txt) {
+                        return;
+                    }
+                    var li = document.createElement("li");
+                    li.textContent = txt;
+                    lista.appendChild(li);
+                });
+                overlay.removeAttribute("hidden");
+                overlay.classList.add("is-open");
+            });
+        });
+        overlay.querySelectorAll(".js-mt-del-cerrar").forEach(function (btn) {
+            btn.addEventListener("click", cerrar);
+        });
+        overlay.addEventListener("click", function (e) {
+            if (e.target === overlay) {
+                cerrar();
+            }
+        });
+    })();
+    </script>

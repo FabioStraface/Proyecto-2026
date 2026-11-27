@@ -2,7 +2,7 @@
 /* ============================================================
    POST ACCIONES: ORGANIZADOR Y BORRAR JUGADOR
    Antes de pintar cabecera para poder redirigir.
-   Solo el creador del torneo. NPCs no.
+   Creador o admin. NPCs no.
    ============================================================ */
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_GET["id"]))
 {
@@ -32,6 +32,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_GET["id"]))
         if ($borRes == "ok")
         {
             Funciones::avisoOk("Se ha borrado al jugador de este torneo.", "borrar");
+        }
+        else if ($borRes == "iniciado")
+        {
+            Funciones::avisoOk("No se puede borrar: el torneo ya ha comenzado.", "borrar");
         }
         header("Location: ".$orgVolver);
         exit;
@@ -84,8 +88,9 @@ include("cabecera.php");
     include("torneo-nav.php");
     /* En participantes solo lista: nick + seed, sin puesto ni W-L */
     $tpListaSimple = true;
-    /* Botones de rol: solo el creador, torneo abierto. */
-    $tpMostrarOrg = TorneoController::ctrEsCreadorTorneo((int) $_GET["id"]) && empty($valor["estado"]);
+    /* Botones de rol: creador o admin, torneo abierto. Borrar: admin solo si no ha empezado. */
+    $tpMostrarOrg = TorneoController::ctrPuedeGestionarAsistentes((int) $_GET["id"]) && empty($valor["estado"]);
+    $tpMostrarBorrarAsi = $tpMostrarOrg && (TorneoController::ctrEsCreadorTorneo((int) $_GET["id"]) || $torneo->ctrTorneoSinIniciar($valor));
     $tpOrgIds = $tpMostrarOrg ? UsuariosModel::mdlIdsOrganizadoresTorneo((int) $_GET["id"]) : array();
     $tpIdCreador = isset($valor["id_usuario"]) ? (int) $valor["id_usuario"] : 0;
     include("torneo-standing.php");

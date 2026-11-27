@@ -102,6 +102,7 @@ $claseUltimos = $verUltimos ? "tnav-link tnav-on" : "tnav-link";
     <!-- Rejilla de torneos (3 columnas, 6 por pagina) -->
     <section class="blog_area section-padding">
         <div class="container">
+            <!-- Rejilla: el hueco entre tarjetas lo marca app.css (columnas). -->
             <div class="row text-center">
                 <?php
                 if (!$valores)
@@ -123,18 +124,21 @@ $claseUltimos = $verUltimos ? "tnav-link tnav-on" : "tnav-link";
                         {
                             $imgNom = "torneo_default.png";
                         }
+                        $hrefFicha = Ruta::url("torneo", (int) $valor["id_torneo"]);
+                        $nomTor = (string) $valor["nombre"];
+                        $descTor = (string) $valor["descripcion"];
                 ?>
                 <div class="col-lg-4 col-sm-6 col-xs-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s" data-wow-offset="0">
                     <div class="home_single_blog">
-                        <img src="views/assets/img/blog/<?php echo htmlspecialchars($imgNom, ENT_QUOTES, "UTF-8"); ?>" class="img-fluid tor-cover" alt="" />
+                        <img src="views/assets/img/blog/<?php echo htmlspecialchars($imgNom, ENT_QUOTES, "UTF-8"); ?>?v=3" class="img-fluid tor-cover" alt="" />
                         <div class="home_blog_content">
                             <div class="blog_title_info">
-                                <h2><a href="<?php echo htmlspecialchars(Ruta::url("torneo", (int) $valor["id_torneo"]), ENT_QUOTES, "UTF-8"); ?>"><?php echo htmlspecialchars((string) $valor["nombre"], ENT_QUOTES, "UTF-8"); ?></a></h2>
+                                <h2><a href="<?php echo htmlspecialchars($hrefFicha, ENT_QUOTES, "UTF-8"); ?>" title="<?php echo htmlspecialchars($nomTor, ENT_QUOTES, "UTF-8"); ?>"><?php echo htmlspecialchars($nomTor, ENT_QUOTES, "UTF-8"); ?></a></h2>
                                 <span><?php echo date("d/m/Y", strtotime($valor["fecha_inicio"])); ?> - <?php echo date("d/m/Y", strtotime($valor["fecha_fin"])); ?></span>
-                                <span><a href="<?php echo htmlspecialchars(Ruta::url("torneo", (int) $valor["id_torneo"]), ENT_QUOTES, "UTF-8"); ?>"><?php echo htmlspecialchars((string) $localidad, ENT_QUOTES, "UTF-8"); ?></a></span>
+                                <span><a href="<?php echo htmlspecialchars($hrefFicha, ENT_QUOTES, "UTF-8"); ?>"><?php echo htmlspecialchars((string) $localidad, ENT_QUOTES, "UTF-8"); ?></a></span>
                             </div>
-                            <p><?php echo htmlspecialchars((string) $valor["descripcion"], ENT_QUOTES, "UTF-8"); ?></p>
-                            <a class="home_b_btn" href="<?php echo htmlspecialchars(Ruta::url("torneo", (int) $valor["id_torneo"]), ENT_QUOTES, "UTF-8"); ?>">Leer más</a>
+                            <p title="<?php echo htmlspecialchars($descTor, ENT_QUOTES, "UTF-8"); ?>"><?php echo htmlspecialchars($descTor, ENT_QUOTES, "UTF-8"); ?></p>
+                            <a class="home_b_btn" href="<?php echo htmlspecialchars($hrefFicha, ENT_QUOTES, "UTF-8"); ?>">Leer más</a>
                         </div>
                     </div>
                 </div>

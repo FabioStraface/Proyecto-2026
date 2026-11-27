@@ -13,6 +13,7 @@ $torneo = array(
     "fecha_inicio" => date("Y-m-d H:i:s", strtotime("+1 day")),
     "fecha_fin" => date("Y-m-d H:i:s", strtotime("+2 day")),
     "max_entrant" => 32,
+    "precio" => 5.00,
     "id_region" => 1,
     "estado" => 0
 );

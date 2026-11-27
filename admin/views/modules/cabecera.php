@@ -21,8 +21,11 @@ $activoTemp = ($rutaActual === "temporadas") ? " active" : "";
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <title>Admin · Torneo Admin</title>
+    <title>Admin · Arena</title>
     <base href="<?php echo htmlspecialchars(AdminRuta::baseHref(), ENT_QUOTES, "UTF-8"); ?>">
+    <!-- Favicon del sitio publico (Arena). -->
+    <link rel="icon" type="image/png" href="<?php echo htmlspecialchars(AdminRuta::absPublico("views/assets/img/favicon.png"), ENT_QUOTES, "UTF-8"); ?>?v=arena3">
+    <link rel="apple-touch-icon" href="<?php echo htmlspecialchars(AdminRuta::absPublico("views/assets/img/favicon.png"), ENT_QUOTES, "UTF-8"); ?>?v=arena3">
 
     <!-- Fuentes e iconos de la plantilla SB Admin 2 (carpeta views/) -->
     <link href="<?php echo htmlspecialchars(AdminRuta::asset("vendor/fontawesome-free/css/all.min.css"), ENT_QUOTES, "UTF-8"); ?>" rel="stylesheet" type="text/css">

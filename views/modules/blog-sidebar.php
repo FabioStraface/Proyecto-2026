@@ -56,7 +56,7 @@
                         if (!$valores) 
                         {
                     ?>
-                    <p>No hay torneos en esta region.</p>
+                    <p>No hay torneos en esta región.</p>
                     <?php
                         }
                         else 
@@ -64,17 +64,19 @@
                         foreach ($valores as $key => $valor) 
                         {
                         $region = $regiones->ctrSacarRegion($valor['id_region']);
+                        $nomTor = (string) $valor['nombre'];
+                        $descTor = (string) $valor['descripcion'];
                     ?> 
 
                     <div class="home_single_blog">
-                        <img src="views/assets/img/blog/<?= $valor['img'] ?>" class="img-fluid tor-cover" alt="blog-image" />
+                        <img src="views/assets/img/blog/<?= htmlspecialchars((string) $valor['img'], ENT_QUOTES, 'UTF-8') ?>?v=3" class="img-fluid tor-cover" alt="" />
                         <div class="home_blog_content">
                             <div class="blog_title_info">
-                                <h2><a href="<?= Ruta::url('blog-single', $valor['id_torneo']) ?>"><?= $valor['nombre'] ?></a></h2>
+                                <h2><a href="<?= Ruta::url('blog-single', $valor['id_torneo']) ?>" title="<?= htmlspecialchars($nomTor, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($nomTor, ENT_QUOTES, 'UTF-8') ?></a></h2>
                                 <span><?= date("d/m/Y", strtotime($valor['fecha_inicio'])) ?> - <?= date("d/m/Y", strtotime($valor['fecha_fin'])) ?></span>
                                 <span><a href="<?= Ruta::url('blog-single', $valor['id_torneo']) ?>"><?= $region['localidad'] ?></a></span>
                             </div>
-                            <p><?= $valor['descripcion'] ?></p>
+                            <p title="<?= htmlspecialchars($descTor, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($descTor, ENT_QUOTES, 'UTF-8') ?></p>
                             <a class="home_b_btn" href="<?= Ruta::url('blog-single', $valor['id_torneo']) ?>">Leer más</a>
                         </div>
                     </div>

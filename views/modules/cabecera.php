@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 
 <head>
     <!-- Meta -->
@@ -9,10 +9,13 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <!-- The above 3 meta tags *must* come first in the head; any other head content must come *after* these tags -->
-    <meta name="description" content="Monoline - Design Agency HTML Template">
-    <meta name="keywords" content="agency, business, corporate, creative, html5, modern, multipurpose, One Page, parallax, startup ">		
+    <meta name="description" content="Torneos regionales, ranking por temporadas y cuadros en directo.">
+    <meta name="keywords" content="torneos, ranking, smash, regiones, calendario">		
     <!-- SITE TITLE -->
-    <title>Monoline - Design Agency HTML Template</title>			
+    <title>Arena</title>
+    <!-- Favicon: icono cuadrado de Arena (pestaña del navegador). -->
+    <link rel="icon" type="image/png" href="views/assets/img/favicon.png?v=arena3">
+    <link rel="apple-touch-icon" href="views/assets/img/favicon.png?v=arena3">
     <!-- Latest Bootstrap min CSS (sigue activo en páginas aún no migradas) -->
     <link rel="stylesheet" href="views/assets/bootstrap/css/bootstrap.min.css">		
     <!-- Google Font -->
@@ -34,7 +37,7 @@
     <link rel="stylesheet" href="views/assets/css/style.css">			
     <link rel="stylesheet" href="views/assets/css/responsive.css">
     <!-- Tailwind CSS v4: al final para que las utilidades de cabecera/footer no las pise Bootstrap -->
-    <link rel="stylesheet" href="views/assets/css/app.css?v=20261119ac">
+    <link rel="stylesheet" href="views/assets/css/app.css?v=20261126m">
 </head>
 
 <body data-spy="scroll" data-offset="80">
@@ -62,7 +65,7 @@
         <div class="site-container">
         <div class="flex items-center">       
             <div class="w-1/2 min-[1200px]:w-2/12">
-            <h1 class="mb-0 site-logo"><a href="inicio"><img src="views/assets/img/logo.png" alt=""></a></h1>
+            <h1 class="mb-0 site-logo"><a href="inicio"><img src="views/assets/img/logo.png?v=arena7" alt="Arena"></a></h1>
             </div>
             <div class="hidden w-full min-[1200px]:block min-[1200px]:w-10/12">
             <nav class="site-navigation relative text-right" role="navigation">
@@ -103,9 +106,10 @@
                                         $nombre = "default.png";
                                     }
                                     $blog = "views/assets/img/blog/".$nombre;
+                                    /* ?v=3: fotos de Pexels/Unsplash en blog (1.jpg...team-*). No toca default.png. */
                                     if (is_file($blog))
                                     {
-                                        return $blog;
+                                        return $blog."?v=3";
                                     }
                                     $faces = "admin/views/images/faces/".$nombre;
                                     if (is_file($faces))

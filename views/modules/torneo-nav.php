@@ -19,13 +19,13 @@ $clasePos = ($rutaNav == "torneo-posicionamiento") ? "tnav-link tnav-on" : "tnav
 /* Volver a la ficha publica /torneo/{id} (tnav, sin sidebar). */
 $hrefVerTorneo = Ruta::url("torneo", $idNavTorneo);
 ?>
-<nav class="tnav" aria-label="Navegacion del torneo">
+<nav class="tnav" aria-label="Navegación del torneo">
     <a class="tnav-link" href="<?php echo htmlspecialchars($hrefVerTorneo, ENT_QUOTES, "UTF-8"); ?>">Ver torneo</a>
     <?php
         if ($sinIniciarNav)
         {
     ?>
-    <a class="tnav-link" href="#">Registrate al torneo</a>
+    <a class="tnav-link" href="#">Regístrate al torneo</a>
     <?php
         }
         else
@@ -104,4 +104,5 @@ $hrefVerTorneo = Ruta::url("torneo", $idNavTorneo);
 </script>
 <?php
     include_once __DIR__.DIRECTORY_SEPARATOR."torneo-permiso-modal.php";
+    include_once __DIR__.DIRECTORY_SEPARATOR."torneo-fin-modal.php";
 ?>

@@ -240,6 +240,9 @@ class AdminController
         $maxEntrant = isset($_POST["max_entrant"]) ? (int) $_POST["max_entrant"] : 0;
         $idRegion = isset($_POST["id_region"]) ? (int) $_POST["id_region"] : 0;
         $estado = isset($_POST["estado"]) ? 1 : 0;
+        /* Acepta 5,00 o 5.00. Es la cuota de inscripcion. */
+        $precioRaw = isset($_POST["precio"]) ? str_replace(",", ".", trim((string) $_POST["precio"])) : "";
+        $precio = is_numeric($precioRaw) ? round((float) $precioRaw, 2) : 0;
 
         if (strlen($nombre) < 3 || strlen($nombre) > 150)
         {
@@ -252,6 +255,10 @@ class AdminController
         if ($maxEntrant !== 32 && $maxEntrant !== 64)
         {
             return "El cuadro solo puede ser de 32 o 64.";
+        }
+        if ($precio < 5 || $precio > 20)
+        {
+            return "El precio debe estar entre 5,00 € y 20,00 €.";
         }
 
         $marcaInicio = strtotime(str_replace("T", " ", $fechaInicio));
@@ -296,7 +303,7 @@ class AdminController
             {
                 return "No se ha encontrado el torneo.";
             }
-            $ok = AdminModel::mdlActualizarTorneo($id, $nombre, $descripcion, $inicioSql, $finSql, $maxEntrant, $idRegion, $estado, $img);
+            $ok = AdminModel::mdlActualizarTorneo($id, $nombre, $descripcion, $inicioSql, $finSql, $maxEntrant, $idRegion, $estado, $img, $precio);
             if (!$ok)
             {
                 return "No se han podido guardar los cambios.";
@@ -313,7 +320,7 @@ class AdminController
 
         $idUsuario = isset($_SESSION["id"]) ? (int) $_SESSION["id"] : 1;
         $idRanking = AdminModel::mdlPrimerIdRanking();
-        $ok = AdminModel::mdlCrearTorneo($nombre, $descripcion, $inicioSql, $finSql, $maxEntrant, $idRegion, $idUsuario, $idRanking, $img);
+        $ok = AdminModel::mdlCrearTorneo($nombre, $descripcion, $inicioSql, $finSql, $maxEntrant, $idRegion, $idUsuario, $idRanking, $img, $precio);
         if (!$ok)
         {
             return "No se ha podido crear el torneo.";
@@ -378,6 +385,106 @@ class AdminController
 
     /* ---------- Borrados (siempre con modal de confirmacion en la vista) ---------- */
 
+    /* Lista para data-items del modal (separador ||). */
+    public static function ctrAttrLista($lineas)
+    {
+        return implode("||", $lineas);
+    }
+
+    /* Rango de la temporada de hoy (fin exclusivo). */
+    public function ctrRangoTemporadaActual()
+    {
+        $tempCtrl = new TemporadaController();
+        $actual = $tempCtrl->ctrTemporadaActual();
+
+        return array(
+            "numero" => $actual,
+            "inicio" => $tempCtrl->ctrFechaInicioTemporada($actual),
+            "fin" => $tempCtrl->ctrFechaFinTemporada($actual)
+        );
+    }
+
+    /* Texto del modal al borrar un torneo (que se pierde). */
+    public function ctrAvisoBorrarTorneo($torneo)
+    {
+        $id = (int) $torneo["id_torneo"];
+        $nombre = (string) $torneo["nombre"];
+        $inscritos = isset($torneo["inscritos"]) ? (int) $torneo["inscritos"] : TorneoModel::mdlContarInscritos($id);
+        $partidas = isset($torneo["partidas"]) ? (int) $torneo["partidas"] : TorneoModel::mdlContarPartidasTorneo($id);
+        $npcs = TorneoModel::mdlNicksNpcHuerfanosDelTorneo($id);
+        $lineas = array();
+        $lineas[] = "El torneo «".$nombre."» (ficha, calendario y listados).";
+        $lineas[] = $inscritos." inscripción(es).";
+        $lineas[] = $partidas." partida(s) del cuadro.";
+        $lineas[] = "El historial de ese evento en los perfiles.";
+        $lineas[] = "El ranking de temporadas ya cerradas no se recalcula.";
+        if (count($npcs) > 0)
+        {
+            $lineas[] = "Se borrarán también estas cuentas NPC (era su último torneo): ".implode(", ", $npcs).".";
+        }
+
+        return array(
+            "titulo" => "¿Borrar el torneo «".$nombre."»?",
+            "intro" => "Si aceptas se perderá exactamente esto:",
+            "items" => $lineas
+        );
+    }
+
+    /* Texto del modal al borrar un jugador (baja, NPC o borrado). */
+    public function ctrAvisoBorrarJugador($jugador)
+    {
+        $id = (int) $jugador["id"];
+        $nick = (string) $jugador["usuario"];
+        $inscripciones = AdminModel::mdlInscripcionesJugador($id);
+        $enCurso = array();
+        $pendientes = array();
+        foreach ($inscripciones as $ins)
+        {
+            if (AdminModel::mdlTorneoEnCurso($ins))
+            {
+                $enCurso[] = (string) $ins["nombre"];
+            }
+            else if (AdminModel::mdlTorneoSinIniciar($ins))
+            {
+                $pendientes[] = (string) $ins["nombre"];
+            }
+        }
+        if (count($enCurso) > 0)
+        {
+            return array(
+                "puede" => false,
+                "titulo" => "",
+                "intro" => "",
+                "items" => array()
+            );
+        }
+
+        $lineas = array();
+        $lineas[] = "El acceso a la cuenta «".$nick."» (ya no podrá iniciar sesión).";
+        if (count($pendientes) > 0)
+        {
+            $lineas[] = "La inscripción en torneos que aún no empiezan: ".implode(", ", $pendientes).".";
+        }
+        $quedaComoNpc = AdminModel::mdlJugadorTieneHistorial($id);
+        if ($quedaComoNpc)
+        {
+            $lineas[] = "No se borra del todo: el nick pasa a NPC para no romper cuadros, partidas ni ranking ya jugados.";
+            $lineas[] = "Deja de salir en el listado de jugadores humanos.";
+        }
+        else
+        {
+            $lineas[] = "La ficha del jugador (no tiene partidas, ranking ni torneos asociados).";
+        }
+        $lineas[] = "Esta acción no se puede deshacer.";
+
+        return array(
+            "puede" => true,
+            "titulo" => $quedaComoNpc ? "¿Sustituir a «".$nick."» por un NPC?" : "¿Borrar al jugador «".$nick."»?",
+            "intro" => "Si aceptas ocurrirá exactamente esto:",
+            "items" => $lineas
+        );
+    }
+
     public function ctrBorrarJugador()
     {
         if ($_SERVER["REQUEST_METHOD"] != "POST" || !isset($_POST["borrar_jugador"]))
@@ -409,7 +516,58 @@ class AdminController
             exit;
         }
 
-        /* Si tiene torneos/partidas/ranking: se convierte en NPC
+        /* Inscrito ahora mismo (torneo abierto y ya empezado): no se borra.
+           Historial cerrado no bloquea. Torneos con fecha futura: se da de baja. */
+        $inscripciones = AdminModel::mdlInscripcionesJugador($id);
+        $enCurso = array();
+        $pendientes = array();
+        foreach ($inscripciones as $ins)
+        {
+            if (AdminModel::mdlTorneoEnCurso($ins))
+            {
+                $enCurso[] = $ins;
+            }
+            else if (AdminModel::mdlTorneoSinIniciar($ins))
+            {
+                $pendientes[] = $ins;
+            }
+        }
+        if (count($enCurso) > 0)
+        {
+            unset($_SESSION["admin_ok"]);
+            $nomIni = (string) $enCurso[0]["nombre"];
+            if (count($enCurso) === 1)
+            {
+                $_SESSION["admin_err"] = "No se puede borrar porque está inscrito en el torneo «".$nomIni."», que ya ha comenzado.";
+            }
+            else
+            {
+                $_SESSION["admin_err"] = "No se puede borrar porque está inscrito en un torneo ya iniciado.";
+            }
+            header("Location: ".AdminRuta::abs("jugadores"));
+            exit;
+        }
+
+        /* Torneos que aun no empiezan: se le quita la inscripcion (y el rol). */
+        if (count($pendientes) > 0)
+        {
+            require_once(__DIR__."/../../controllers/torneos.controller.php");
+            $torneoCtrl = new TorneoController();
+            foreach ($pendientes as $ins)
+            {
+                $idTorneoBaja = (int) $ins["id_torneo"];
+                if (!AdminModel::mdlQuitarDeTorneoSinIniciar($idTorneoBaja, $id))
+                {
+                    unset($_SESSION["admin_ok"]);
+                    $_SESSION["admin_err"] = "No se ha podido quitar la inscripción del torneo «".$ins["nombre"]."».";
+                    header("Location: ".AdminRuta::abs("jugadores"));
+                    exit;
+                }
+                $torneoCtrl->ctrRehacerSeedPorPuntos($idTorneoBaja);
+            }
+        }
+
+        /* Si tiene partidas/ranking u otros usos: se convierte en NPC
            (mismo id y nick, apellidos = npc). Puntos y rivales no se tocan.
            Si no tiene nada asociado, se borra la fila. */
         $usos = AdminModel::mdlUsosJugador($id);
@@ -453,6 +611,17 @@ class AdminController
         {
             unset($_SESSION["admin_ok"]);
             $_SESSION["admin_err"] = "No se ha encontrado el torneo.";
+            header("Location: ".AdminRuta::abs("torneos"));
+            exit;
+        }
+
+        $rango = $this->ctrRangoTemporadaActual();
+        $inscritos = TorneoModel::mdlContarInscritos($id);
+        $puede = TorneoModel::mdlPuedeBorrarTorneo($torneo, $inscritos, $rango["inicio"], $rango["fin"]);
+        if (!$puede["ok"])
+        {
+            unset($_SESSION["admin_ok"]);
+            $_SESSION["admin_err"] = $puede["motivo"];
             header("Location: ".AdminRuta::abs("torneos"));
             exit;
         }

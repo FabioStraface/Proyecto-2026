@@ -23,10 +23,10 @@ $("#first").fadeIn("fast");
                }
              },
               messages: {
-               user: "Por favor introduce usuario",
+               user: "Por favor, introduce el usuario",
               
                pass: {
-                 required: "Por favor introduce contraseña",
+                 required: "Por favor, introduce la contraseña",
                 
                }
                
@@ -57,16 +57,16 @@ $(function() {
     },
     
     messages: {
-      usuario: "Por favor introduce tu usuario",
-      nombre: "Por favor introduce tu nombre",
-      apellidos: "Por favor introduce tu apellido",
+      usuario: "Por favor, introduce tu usuario",
+      nombre: "Por favor, introduce tu nombre",
+      apellidos: "Por favor, introduce tus apellidos",
       password: {
-        required: "Por favor introduce tu contraseña",
-        minlength: "Tu contraseña tiene que tener más de 5 letras"
+        required: "Por favor, introduce tu contraseña",
+        minlength: "La contraseña debe tener al menos 5 caracteres"
       },
       password2: {
-        required: "Por favor introduce la segunda contraseña",
-        minlength: "Tu contraseña tiene que tener más de 5 letras"
+        required: "Por favor, introduce de nuevo la contraseña",
+        minlength: "La contraseña debe tener al menos 5 caracteres"
       }
     },
   

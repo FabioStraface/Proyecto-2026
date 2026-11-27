@@ -6,7 +6,7 @@
             <div class="row">
                 <div class="col-lg-12 col-sm-12 col-xs-12 text-center">
                 <div class="section-top-title">
-                    <h1>404 Error Page</h1>		
+                    <h1>Página no encontrada</h1>		
                 </div>
                 </div><!--- END COL -->				  
             </div><!--- END ROW -->

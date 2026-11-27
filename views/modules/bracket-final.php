@@ -66,7 +66,7 @@
         if ($marcaInicio > $marcaActual) 
         {
         ?>
-            <H1>no estan publicados todavia</H1>
+            <H1>No están publicados todavía</H1>
         <?php
         }
         else 

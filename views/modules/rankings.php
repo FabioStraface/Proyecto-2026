@@ -148,7 +148,7 @@
         if (!$ranking) 
         {
         ?>
-        <p class="rk-empty"><?php echo $temporadaVista > 0 ? "No hay jugadores en esta temporada." : "Aun no hay temporadas finalizadas."; ?></p>
+        <p class="rk-empty"><?php echo $temporadaVista > 0 ? "No hay jugadores en esta temporada." : "Aún no hay temporadas finalizadas."; ?></p>
         <?php
         }
         ?>

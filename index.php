@@ -11,6 +11,7 @@ require_once('controllers/partidas.controllers.php');/*controlador relacionado c
 require_once('controllers/personajes.controller.php');/*controlador del roster de personajes (picker y iconos)*/ 
 require_once('controllers/temporadas.controller.php');/*controlador de ciclos de 6 meses y ranking*/ 
 require_once('controllers/perfil.controller.php');/*controlador del perfil del jugador logueado*/ 
+require_once('controllers/pagos.controller.php');/*cobros reales: PayPal y Stripe*/ 
 
 /*Inserto todos los models a toda la App*/ 
 require_once('models/ruta.model.php');/*urls amigables: /torneo/13 en vez de blog-single&id=13*/
@@ -64,6 +65,7 @@ require_once('models/partidas.model.php');/*model relacionado con todo lo implic
 require_once('models/personajes.model.php');/*model del roster: emoji, stats base y W-L*/ 
 require_once('models/temporadas.model.php');/*model de jugadores por temporada y cierre de ciclo*/
 require_once('models/perfil.model.php');/*model de games y rivales del perfil*/ 
+require_once('models/pagos.model.php');/*filas de cobro de inscripcion*/ 
 
 $mvc = new TemplateController();
 $mvc -> ctrplantilla();

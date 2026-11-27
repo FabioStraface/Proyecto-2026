@@ -953,6 +953,150 @@ a.tnav-on:hover {
 }
 
 /* ============================================================
+   PAGO DE INSCRIPCION (tarjeta, PayPal)
+   Misma ficha blanca. Las pestañas cambian el bloque visible.
+   ============================================================ */
+.bt-pago {
+    margin-top: 18px;
+}
+
+.bt-pago-resumen {
+    margin: 0 0 18px;
+    padding: 12px 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #f9fafb;
+}
+
+.bt-pago-resumen > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    font-family: "Poppins", sans-serif;
+    font-size: 14px;
+}
+
+.bt-pago-resumen dt {
+    margin: 0;
+    color: #6b7280;
+    font-weight: 500;
+}
+
+.bt-pago-resumen dd {
+    margin: 0;
+    color: #111827;
+    font-weight: 600;
+    text-align: right;
+}
+
+.bt-pago-cuota {
+    color: #0e5ca6 !important;
+}
+
+.bt-pago-lab {
+    margin: 0 0 8px;
+    color: #374151;
+    font-family: "Poppins", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.bt-pago-metodos {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+button.bt-pago-tab {
+    flex: 1 1 0;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+    color: #374151;
+    cursor: pointer;
+    font-family: "Poppins", sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+button.bt-pago-tab:hover,
+button.bt-pago-tab:focus {
+    border-color: #0e5ca6;
+    color: #0e5ca6;
+}
+
+button.bt-pago-tab.is-on {
+    border-color: #0e5ca6;
+    background: #0e5ca6;
+    color: #fff;
+}
+
+.bt-pago-panel {
+    margin-bottom: 12px;
+}
+
+.bt-pago-campo {
+    margin-bottom: 12px;
+}
+
+.bt-pago-campo label {
+    display: block;
+    margin-bottom: 4px;
+    color: #374151;
+    font-family: "Poppins", sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.bt-pago-campo input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #fff;
+    color: #1b2032;
+    font-family: "Poppins", sans-serif;
+    font-size: 14px;
+}
+
+.bt-pago-campo input:focus {
+    outline: none;
+    border-color: #0e5ca6;
+}
+
+.bt-pago-fila {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.bt-pago-hint,
+.bt-pago-nota {
+    margin: 0 0 12px;
+    color: #6b7280;
+    font-family: "Poppins", sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.bt-pago-btn {
+    width: 100%;
+}
+
+@media (max-width: 520px) {
+    .bt-pago-metodos {
+        flex-direction: column;
+    }
+
+    .bt-pago-fila {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ============================================================
    AVISO TRAS CREAR / EDITAR / BORRAR
    Si hay .zona-gris, va dentro (ancho de tabla). Si no, debajo
    del tnav o del fondo azul. Oculto hasta moverlo.
@@ -1182,6 +1326,108 @@ button.mt-btn-del:hover {
 }
 
 /* ============================================================
+   MODAL BORRAR TORNEO (Mis torneos)
+   Lista lo que se pierde. Aceptar envia el POST; Cancelar cierra.
+   ============================================================ */
+.mt-del-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10050;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(27, 32, 50, 0.45);
+}
+
+.mt-del-overlay.is-open {
+    display: flex;
+}
+
+.mt-del-card {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    padding: 22px 22px 18px;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 12px 40px rgba(27, 32, 50, 0.18);
+}
+
+button.mt-del-x {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #3c4043;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+button.mt-del-x:hover,
+button.mt-del-x:focus {
+    background: #f1f3f4;
+    color: #1b2032;
+}
+
+.mt-del-titulo {
+    margin: 0 28px 10px 0;
+    color: #1b2032;
+    font-family: "Oswald", sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.mt-del-intro {
+    margin: 0 0 8px;
+    color: #1b2032;
+    font-family: "Poppins", sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.45;
+}
+
+.mt-del-lista {
+    margin: 0 0 16px;
+    padding-left: 20px;
+    color: #3c4043;
+    font-family: "Poppins", sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.mt-del-acciones {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+button.mt-del-cancelar {
+    border: none;
+    border-radius: 4px;
+    background: #6c757d;
+    color: #fff;
+    cursor: pointer;
+    font-family: "Poppins", sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    padding: 6px 12px;
+}
+
+button.mt-del-cancelar:hover {
+    background: #5a6268;
+}
+
+/* ============================================================
    PORTADA DE TORNEO
    Misma caja que Challenger Express (foto 1.jpg = 640x427).
    Recorta si la subida es mas alta o mas baja.
@@ -1194,6 +1440,359 @@ img.tor-cover,
     aspect-ratio: 640 / 427;
     object-fit: cover;
     object-position: center;
+}
+
+/* Pie: el PNG solo decora (circulos). La curva la pinta .footer-ola. */
+.footer {
+    position: relative;
+    background-color: #374256;
+    background-repeat: no-repeat;
+    background-position: center 70%;
+    background-size: cover;
+    overflow: hidden;
+}
+
+.footer-ola {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 220px;
+    line-height: 0;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.footer-ola svg {
+    display: block;
+    width: 100%;
+    height: 220px;
+}
+
+/* ============================================================
+   FICHA INDIVIDUAL DEL TORNEO (/torneo/{id} vista inicio)
+   Cartel a la izquierda, datos generales + extra a la derecha.
+   Colores Arena: oro #ffaa17, tinta #1b2032, fondo #f4f6f8.
+   ============================================================ */
+.tficha-pag {
+    background: #f4f6f8;
+}
+
+/* Banner mas bajo en la ficha de inicio para dejar sitio al cartel. */
+.section-top.tficha-hero {
+    padding-top: 120px;
+    padding-bottom: 36px;
+}
+
+.tficha {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 28px 40px;
+    align-items: start;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 22px 22px 28px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    box-shadow: 0 10px 28px rgba(27, 32, 50, 0.08);
+}
+
+@media (min-width: 992px) {
+    .tficha {
+        grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+        padding: 28px 32px 32px;
+    }
+
+    .tficha-cartel {
+        position: sticky;
+        top: 96px;
+    }
+}
+
+.tficha-cartel img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(27, 32, 50, 0.18);
+    background: #1b2032;
+}
+
+.tficha-cta,
+a.tficha-cta,
+a.tficha-cta:link,
+a.tficha-cta:visited {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 16px;
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: #ffaa17;
+    color: #1b2032 !important;
+    font-family: "Oswald", sans-serif !important;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-decoration: none !important;
+    box-shadow: 0 3px 0 #c4840c;
+}
+
+a.tficha-cta:hover,
+a.tficha-cta:focus {
+    background: #ffc14a;
+    color: #1b2032 !important;
+}
+
+.tficha-cta-sec,
+a.tficha-cta-sec {
+    display: block;
+    margin-top: 10px;
+    text-align: center;
+    color: #0e5ca6 !important;
+    font-family: "Poppins", sans-serif !important;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none !important;
+}
+
+a.tficha-cta-sec:hover {
+    color: #ffaa17 !important;
+}
+
+.tficha-kicker {
+    margin: 0 0 6px;
+    color: #ffaa17;
+    font-family: "Oswald", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.tficha-titulo {
+    margin: 0 0 8px;
+    color: #1b2032;
+    font-family: "Oswald", sans-serif;
+    font-size: clamp(28px, 4vw, 40px);
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.tficha-meta {
+    margin: 0 0 12px;
+    color: #747474;
+    font-family: "Poppins", sans-serif;
+    font-size: 14px;
+}
+
+.tficha-badge {
+    display: inline-block;
+    margin-bottom: 18px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-family: "Poppins", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.tficha-badge-ok {
+    background: #ecfdf3;
+    color: #166534;
+}
+
+.tficha-badge-on {
+    background: #fff7e6;
+    color: #9a6700;
+}
+
+.tficha-badge-off {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.tficha-h {
+    margin: 0 0 10px;
+    padding-top: 14px;
+    border-top: 1px solid #e5e7eb;
+    color: #1b2032;
+    font-family: "Oswald", sans-serif;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.tficha-h-first {
+    padding-top: 18px;
+}
+
+.tficha-extra {
+    margin: 0 0 22px;
+    padding: 14px 16px;
+    border-left: 3px solid #ffaa17;
+    background: #fffaf0;
+    color: #334155;
+    font-family: "Poppins", sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+    border-radius: 0 10px 10px 0;
+}
+
+.tficha-dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 20px;
+    margin: 0 0 22px;
+}
+
+.tficha-dl dt {
+    margin: 0;
+    color: #ffaa17;
+    font-family: "Oswald", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.tficha-dl dd {
+    margin: 2px 0 0;
+    color: #1b2032;
+    font-family: "Poppins", sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.tficha-p,
+.tficha-ul {
+    margin: 0 0 22px;
+    color: #334155;
+    font-family: "Poppins", sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+}
+
+.tficha-ul {
+    padding-left: 1.15em;
+}
+
+.tficha-org {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 8px;
+}
+
+.tficha-org img {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #e5e7eb;
+}
+
+.tficha-org-nick {
+    margin: 0;
+    color: #1b2032;
+    font-family: "Oswald", sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.tficha-org-nom {
+    margin: 2px 0 0;
+    color: #747474;
+    font-family: "Poppins", sans-serif;
+    font-size: 13px;
+}
+
+/* ============================================================
+   TARJETAS DE LISTADO (inicio, torneos, mis torneos, sidebar)
+   Titulo y descripcion a una sola linea: lo que no cabe va a ...
+   Asi todas las tarjetas de la misma fila quedan a la misma altura.
+   ============================================================ */
+.home_single_blog {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+/* ============================================================
+   HUECO ENTRE TARJETAS DE TORNEO
+   El margen va en la columna, no en la tarjeta: si la tarjeta
+   tiene height 100% y margin-bottom, la fila siguiente se pega
+   o deja un hueco raro. Aqui el espacio es igual en filas y
+   un poco mas ancho entre columnas.
+   ============================================================ */
+.blog_area .row.text-center > [class*="col-"] {
+    display: flex;
+    margin-bottom: 36px;
+    padding-left: 20px;
+    padding-right: 20px;
+}
+
+.blog_area .row.text-center > [class*="col-"] > .home_single_blog {
+    width: 100%;
+    margin-bottom: 0;
+}
+
+.home_single_blog .home_blog_content {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.home_single_blog .blog_title_info {
+    min-width: 0;
+}
+
+.home_single_blog .blog_title_info h2 {
+    margin: 0 0 5px;
+    min-width: 0;
+}
+
+.home_single_blog .blog_title_info h2 a {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.home_single_blog .home_blog_content > p {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+.home_single_blog .home_b_btn {
+    margin-top: auto;
+}
+
+/* Cajas de Que puedes hacer: titulo y texto a una linea. */
+.single_feature h4,
+.single_feature p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Nick de jugador: si no cabe, puntos suspensivos. */
+a.jug-card-link h3 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 @media (max-width: 720px) {
@@ -1264,6 +1863,141 @@ button.tp-perm-x:focus {
     font-size: 15px;
     font-weight: 500;
     line-height: 1.45;
+}
+
+/* ============================================================
+   MODAL TORNEO FINALIZADO (Grand Final / reset)
+   Fondo oscuro, borde oro, copa y texto centrado.
+   Por encima de la transicion Jugar cuando ya termino.
+   ============================================================ */
+.tf-fin-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 21000;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(8, 12, 24, 0.78);
+}
+
+.tf-fin-overlay.is-open {
+    display: flex;
+}
+
+.tf-fin-card {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    padding: 36px 28px 28px;
+    border-radius: 16px;
+    border: 2px solid #ffaa17;
+    background: linear-gradient(180deg, #1b2032 0%, #12151f 100%);
+    box-shadow: 0 0 0 1px rgba(255, 170, 23, 0.25), 0 18px 50px rgba(0, 0, 0, 0.45);
+    text-align: center;
+    color: #fff;
+}
+
+button.tf-fin-x {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #ffaa17;
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+button.tf-fin-x:hover,
+button.tf-fin-x:focus {
+    background: rgba(255, 170, 23, 0.15);
+    color: #fff;
+}
+
+.tf-fin-copa {
+    margin: 0 0 8px;
+    font-size: 56px;
+    line-height: 1;
+    filter: drop-shadow(0 0 16px rgba(255, 170, 23, 0.65));
+    animation: tfCopa 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes tfCopa {
+    from { transform: scale(1) rotate(-4deg); }
+    to { transform: scale(1.08) rotate(4deg); }
+}
+
+.tf-fin-via {
+    margin: 0 0 6px;
+    color: #ffaa17;
+    font-family: "Poppins", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.tf-fin-titulo {
+    margin: 0 0 10px;
+    color: #fff;
+    font-family: "Oswald", sans-serif;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-transform: uppercase;
+}
+
+.tf-fin-gracias {
+    margin: 0 0 12px;
+    color: #f4f6f8;
+    font-family: "Poppins", sans-serif;
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.tf-fin-nombre {
+    margin: 0 0 8px;
+    color: #ffaa17;
+    font-family: "Oswald", sans-serif;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.tf-fin-campeon {
+    margin: 0 0 20px;
+    color: #e8eaed;
+    font-family: "Poppins", sans-serif;
+    font-size: 15px;
+}
+
+.tf-fin-campeon strong {
+    color: #ffaa17;
+    font-weight: 600;
+}
+
+button.tf-fin-ok {
+    display: inline-block;
+    min-width: 140px;
+    padding: 10px 22px;
+    border: 0;
+    border-radius: 6px;
+    background: #ffaa17;
+    color: #1b2032;
+    cursor: pointer;
+    font-family: "Poppins", sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+button.tf-fin-ok:hover,
+button.tf-fin-ok:focus {
+    background: #ffc14a;
 }
 
 /* ============================================================
@@ -2233,11 +2967,12 @@ button.tp-org-btn-del:focus {
     display: grid;
     grid-template-columns: 56px 64px 44px 48px minmax(0, 1fr) 110px;
     align-items: center;
-    min-height: 76px;
-    padding: 0 12px;
+    min-height: 88px;
+    padding: 10px 16px 10px 12px;
     background: #fff;
     color: #0f172a;
-    overflow: hidden;
+    /* visible: el emoji de personaje no debe recortarse al borde de la fila */
+    overflow: visible;
 }
 
 .rk-row + .rk-row {
@@ -2352,10 +3087,15 @@ a.rk-name:focus {
 }
 
 .rk-char {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
     justify-self: end;
-    font-size: 58px;
+    width: 72px;
+    height: 64px;
+    overflow: visible;
+    font-size: 52px;
     line-height: 1;
-    transform: translateY(8px);
 }
 
 .rk-empty {
@@ -2367,8 +3107,8 @@ a.rk-name:focus {
 @media (max-width: 640px) {
     .rk-row {
         grid-template-columns: 40px 48px 32px 36px minmax(0, 1fr) 72px;
-        min-height: 64px;
-        padding: 0 8px;
+        min-height: 76px;
+        padding: 8px 10px 8px 8px;
     }
 
     .rk-name {
@@ -2377,7 +3117,9 @@ a.rk-name:focus {
     }
 
     .rk-char {
-        font-size: 42px;
+        width: 56px;
+        height: 52px;
+        font-size: 40px;
     }
 
     .rk-delta {
@@ -4134,14 +4876,23 @@ a.cal-chip,
 a.cal-chip:link,
 a.cal-chip:visited {
     display: inline-block;
-    padding: 4px 10px;
+    box-sizing: border-box;
+    width: 120px;
+    height: 32px;
+    padding: 0 10px;
     border-radius: 4px;
     background: var(--cal-fondo);
     color: var(--cal-tinta) !important;
     font-family: "Poppins", sans-serif !important;
     font-size: 13px;
     font-weight: 700;
+    line-height: 32px;
+    text-align: center;
     text-decoration: none !important;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    vertical-align: middle;
 }
 
 a.cal-chip:hover,
@@ -4361,10 +5112,10 @@ button.cal-btn-ok:focus {
 }
 
 .blog_area .home_blog_content p {
-    display: -webkit-box;
+    display: block;
     overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* ============================================================
@@ -4375,6 +5126,7 @@ button.cal-btn-ok:focus {
 .home_bg {
     overflow: hidden;
     background: #1b2032;
+    z-index: 1;
 }
 
 .circ-hero-foto {
@@ -4388,13 +5140,29 @@ button.cal-btn-ok:focus {
     pointer-events: none;
 }
 
+/* Capa oscura: el texto blanco se lee sobre las luces de la arena. */
 .home_bg::before {
     z-index: 1;
+    background: linear-gradient(
+        to bottom,
+        rgba(12, 16, 28, 0.45) 0%,
+        rgba(12, 16, 28, 0.58) 45%,
+        rgba(12, 16, 28, 0.72) 100%
+    );
 }
 
 .home_bg > .container {
     position: relative;
     z-index: 2;
+}
+
+.home_bg .hero-text h2 {
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);
+}
+
+.home_bg .hero-text p {
+    font-weight: 500;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
 }
 
 .circ-hero-acciones {
@@ -4404,15 +5172,52 @@ button.cal-btn-ok:focus {
     justify-content: center;
 }
 
-.hero-text a.circ-hero-ghost {
-    background: transparent;
-    border-color: #fff;
-    color: #fff;
+/* Los tres atajos del hero: naranja sólido, texto oscuro. */
+.home_bg .hero-text a,
+.home_bg .hero-text a:hover {
+    background: #ffaa17;
+    border: 2px solid #ffaa17;
+    color: #1b2032;
+    font-weight: 700;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
 }
 
-.hero-text a.circ-hero-ghost:hover {
-    background: #ffaa17;
-    border-color: #ffaa17;
+.home_bg .hero-text a:hover {
+    background: #ffc14a;
+    border-color: #ffc14a;
+    color: #1b2032;
+}
+
+/* Qué puedes hacer: solapa la foto por encima (z-index) y el
+   fondo del título es blanco, no el overlay oscuro del hero. */
+section.feature_area.circ-home-feat {
+    margin-top: -90px;
+    padding-top: 0;
+    background: transparent;
+    position: relative;
+    z-index: 3;
+}
+
+section.feature_area.circ-home-feat .feature_bg {
+    margin-top: 0;
+    background: #fff;
+    padding-top: 48px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.18);
+}
+
+section.feature_area.circ-home-feat .section-title {
+    background: #fff;
+}
+
+section.feature_area.circ-home-feat .single_feature {
+    background: #fff;
+}
+
+@media only screen and (max-width: 768px) {
+    section.feature_area.circ-home-feat {
+        margin-top: 0;
+        padding-top: 32px;
+    }
 }
 
 /* Las 6 cajas de Que puedes hacer: misma altura, sin hueco entre filas. */
@@ -4471,6 +5276,155 @@ section.feature_area.circ-pasos {
     margin: 0 0 8px;
     font-family: "Oswald", sans-serif;
     text-transform: uppercase;
+}
+
+/* ============================================================
+   INICIO: como se juega (col-6, 2x2) + unete a la comunidad (col-6)
+   Misma altura en las dos mitades. CTA: icono grande a la izquierda.
+   ============================================================ */
+.circ-split-row {
+    align-items: stretch;
+}
+
+.circ-split-row > [class*="col-"] {
+    display: flex;
+    flex-direction: column;
+}
+
+.circ-split .circ-split-titulo {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    margin-bottom: 18px;
+    min-height: 92px;
+}
+
+.circ-split .circ-split-titulo h2 {
+    font-size: 32px;
+}
+
+.circ-split .circ-split-titulo p {
+    margin-bottom: 0;
+}
+
+.circ-paso-grid > [class*="col-"] {
+    display: flex;
+    margin-bottom: 12px;
+}
+
+.circ-split .circ-paso {
+    width: 100%;
+    padding: 14px 12px 12px;
+    text-align: left;
+}
+
+.circ-split .circ-paso::before {
+    width: 26px;
+    height: 26px;
+    line-height: 26px;
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+.circ-split .circ-paso h4 {
+    font-size: 16px;
+    margin-bottom: 4px;
+}
+
+.circ-split .circ-paso p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+/* Un poco de aire respecto a las cajas de como se juega. */
+.circ-split-row > [class*="col-"]:last-child {
+    padding-left: 32px;
+}
+
+.circ-cta-caja {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 32px;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    padding: 8px 4px 8px 8px;
+    background: #fff;
+    border: 0;
+    text-align: left;
+    box-sizing: border-box;
+}
+
+.circ-cta-caja .hire_img {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.circ-cta-caja .hire_img img {
+    display: block;
+    width: 260px;
+    max-width: none;
+    height: auto;
+}
+
+.circ-cta-caja .hire_content {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: left;
+}
+
+.circ-cta-caja .hire_content p {
+    margin-bottom: 22px;
+    font-size: 18px;
+    line-height: 1.6;
+}
+
+/* El boton queda centrado respecto al texto de la derecha. */
+.circ-cta-caja .hire_content .btn_one {
+    display: block;
+    width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
+    padding: 10px 36px;
+    font-size: 16px;
+}
+
+@media only screen and (max-width: 991px) {
+    .circ-split-row > [class*="col-"]:last-child {
+        padding-left: 15px;
+    }
+
+    .circ-cta-caja {
+        margin-top: 8px;
+        min-height: 0;
+        flex-direction: column;
+        text-align: center;
+        gap: 16px;
+    }
+
+    .circ-cta-caja .hire_img img {
+        width: 180px;
+        max-width: 200px;
+    }
+
+    .circ-cta-caja .hire_content {
+        text-align: center;
+    }
+
+    .circ-split .circ-split-titulo {
+        min-height: 0;
+    }
+
+    .circ-split .circ-split-titulo h2 {
+        font-size: 26px;
+    }
 }
 
 .circ-rol {

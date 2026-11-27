@@ -13,10 +13,10 @@
 ?>
 <div class="col-lg-4 col-sm-12 col-xs-12">
     <!--<div class="blog_search">
-        <input type="text" class="form-control" placeholder="Type & Press Enter">
+        <input type="text" class="form-control" placeholder="Buscar...">
     </div>--> 
     <div class="latest_blog wow fadeInRight">
-        <h4 class="blog_sidebar_title">Ultimos torneos</h4>
+        <h4 class="blog_sidebar_title">Últimos torneos</h4>
         <?php
             foreach ($valores as $key => $valor) 
             {
@@ -47,7 +47,7 @@
                 if ($sinIniciarMenu)
                 {
             ?>
-            <li><a href="#"><i class="ti-arrow-right"></i>Registrate al torneo</a></li>
+            <li><a href="#"><i class="ti-arrow-right"></i>Regístrate al torneo</a></li>
             <?php
                 }
                 else

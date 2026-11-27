@@ -599,6 +599,7 @@ class PartidasController{
         if ($ronda == "X") 
         {
             TorneoModel::mdlCerrarTorneo("torneo", $idTorneo);
+            $this->ctrAvisoTorneoFinalizado($idTorneo, "X");
             return;
         }
 
@@ -619,11 +620,40 @@ class PartidasController{
         if ($resumenH['ganador'] == $resumenG['ganador']) 
         {
             TorneoModel::mdlCerrarTorneo("torneo", $idTorneo);
+            $this->ctrAvisoTorneoFinalizado($idTorneo, "H");
             return;
         }
 
         /* Gano el que venia de losers (W): mismo vs mismo en X */
         $this->ctrCrearPartidaPreliminar($jugador1, $jugador2, $idTorneo, "X", 0);
+    }
+
+    /* ============================================================
+       AVISO AL CERRAR POR GRAND FINAL / RESET
+       Se guarda en sesion y el modal lo pinta una sola vez
+       al recargar el cuadro (no sale si cierras a mano en admin).
+       ============================================================ */
+    public function ctrAvisoTorneoFinalizado($idTorneo, $ronda)
+    {
+        $torneo = TorneoModel::mdlSacarTorneo("torneo", "id_torneo", (int) $idTorneo);
+        $nombre = ($torneo && !empty($torneo["nombre"])) ? (string) $torneo["nombre"] : "el torneo";
+        $letra = ($ronda == "X") ? "X" : "H";
+        $resumen = $this->ctrSacarResumenSet($idTorneo, $letra, 0);
+        $nick = "";
+        if (!empty($resumen["ganador"]))
+        {
+            $jug = UsuariosModel::mdlSacarUsu("jugador", (int) $resumen["ganador"]);
+            if ($jug && !empty($jug["usuario"]))
+            {
+                $nick = (string) $jug["usuario"];
+            }
+        }
+
+        $_SESSION["aviso_torneo_fin"] = array(
+            "nombre" => $nombre,
+            "campeon" => $nick,
+            "reset" => ($ronda == "X")
+        );
     }
 
     /* ============================================================
@@ -1932,11 +1962,11 @@ class PartidasController{
         {
             if ($torneoCerrado)
             {
-                Funciones::avisoOk("Torneo finalizado: no se puede cambiar ningun jugador (ni Grand Final ni reset).", "editar");
+                Funciones::avisoOk("Torneo finalizado: no se puede cambiar ningún jugador (ni Grand Final ni reset).", "editar");
             }
             else
             {
-                Funciones::avisoOk("No se puede cambiar el jugador: el siguiente set ya esta reportado.", "editar");
+                Funciones::avisoOk("No se puede cambiar el jugador: el siguiente set ya está reportado.", "editar");
             }
             return "ganador bloqueado";
         }
@@ -1988,7 +2018,7 @@ class PartidasController{
         }
         if (TorneoController::ctrTorneoEstaCerrado($idTorneo))
         {
-            Funciones::avisoOk("El torneo esta finalizado: no se pueden borrar enfrentamientos.", "borrar");
+            Funciones::avisoOk("El torneo está finalizado: no se pueden borrar enfrentamientos.", "borrar");
             return false;
         }
         $res = $this->ctrSacarResumenSet($idTorneo, $ronda, $pools);

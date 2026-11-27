@@ -1,13 +1,19 @@
     <!-- START FOOTER -->
-    <!-- Textos del circuito (no de la plantilla de agencia).
+    <!-- Textos de la comunidad (no de la plantilla de agencia).
          Las 4 columnas y las clases se quedan para no romper el CSS. -->
-    <div class="footer" style="background-image: url(views/assets/img/bg/footer.png);  background-size:cover;">
+    <div class="footer" style="background-image: url(views/assets/img/bg/footer.png);">
+        <!-- Curva del borde superior: el recorte del PNG no se veia. -->
+        <div class="footer-ola" aria-hidden="true">
+            <svg viewBox="0 0 1440 220" preserveAspectRatio="none" focusable="false">
+                <path fill="#ffffff" d="M0 0h1440v22C1300 230 1140 6 960 125 760 250 560 8 360 140 200 240 90 18 0 165V0z"/>
+            </svg>
+        </div>
         <div class="site-container">		
             <div class="footer_bg flex flex-wrap">						
                 <div class="w-full min-[576px]:w-1/2 min-[992px]:w-1/4">
                     <div class="footer_logo">
-                        <img src="views/assets/img/logo.png" alt="Monoline" />
-                        <p>Circuito de torneo: eventos por regiones, ranking por temporadas y cuadros en directo. Compite, organiza y reporta tus sets.</p>
+                        <img src="views/assets/img/logo-footer.png?v=arena6" alt="Arena" />
+                        <p>Torneos por regiones, ranking por temporadas y cuadros en directo. Compite, organiza y reporta tus sets.</p>
                     </div>
                     <div class="social_profile">
                         <ul>
@@ -20,7 +26,7 @@
                 </div><!--- END COL -->						
                 <div class="w-full min-[576px]:w-1/2 min-[992px]:w-1/4">
                     <div class="single_footer">
-                        <h4>El circuito</h4>
+                        <h4>La comunidad</h4>
                         <ul>
                             <li><a href="inicio">Inicio</a></li>
                             <li><a href="about">Sobre nosotros</a></li>
@@ -35,8 +41,8 @@
                         <h4>Torneos</h4>
                         <ul>
                             <li><a href="<?= htmlspecialchars(Ruta::url('torneos'), ENT_QUOTES, 'UTF-8') ?>">Todos los torneos</a></li>
-                            <li><a href="<?= htmlspecialchars(Ruta::url('torneos', 0, array('vista' => 'ultimos')), ENT_QUOTES, 'UTF-8') ?>">Ultimos torneos</a></li>
-                            <li><a href="<?= htmlspecialchars(Ruta::url('calendario'), ENT_QUOTES, 'UTF-8') ?>">Fechas del circuito</a></li>
+                            <li><a href="<?= htmlspecialchars(Ruta::url('torneos', 0, array('vista' => 'ultimos')), ENT_QUOTES, 'UTF-8') ?>">Últimos torneos</a></li>
+                            <li><a href="<?= htmlspecialchars(Ruta::url('calendario'), ENT_QUOTES, 'UTF-8') ?>">Fechas de torneos</a></li>
                             <?php
                                 /* Mis torneos solo si hay sesion (igual que la cabecera). */
                                 if (isset($_SESSION["usuario"]))
@@ -66,7 +72,7 @@
                                 else
                                 {
                             ?>
-                            <li><a href="<?= htmlspecialchars(Ruta::url('login'), ENT_QUOTES, 'UTF-8') ?>">Iniciar sesion</a></li>
+                            <li><a href="<?= htmlspecialchars(Ruta::url('login'), ENT_QUOTES, 'UTF-8') ?>">Iniciar sesión</a></li>
                             <li><a href="registrate">Crear cuenta</a></li>
                             <li><a href="<?= htmlspecialchars(Ruta::url('torneos'), ENT_QUOTES, 'UTF-8') ?>">Ver torneos</a></li>
                             <?php
@@ -79,7 +85,7 @@
             <div class="flex flex-wrap">
                 <div class="w-full text-center">
                     <div class="footer_copyright">
-                        <p>&copy; 2026 Circuito de torneo. Ranking, pools y Top 16 por regiones.</p>
+                        <p>&copy; 2026 Arena. Ranking, pools y Top 16 por regiones.</p>
                     </div>
                 </div>
             </div>				
@@ -267,7 +273,7 @@
         if (!empty($cargaTorneoJs))
         {
     ?>
-        <script src="views/assets/js/torneo.js?v=20261119ac"></script>
+        <script src="views/assets/js/torneo.js?v=20261125c"></script>
     <?php
         }
     ?>

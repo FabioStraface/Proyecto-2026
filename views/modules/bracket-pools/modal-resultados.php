@@ -1,7 +1,7 @@
 <div id="match-modal" class="mm-overlay" hidden>
     <div class="mm-card" role="dialog" aria-modal="true" aria-labelledby="mm-round">
         <div class="mm-head">
-            <button type="button" class="mm-close js-mm-close">&times; Close</button>
+            <button type="button" class="mm-close js-mm-close">&times; Cerrar</button>
             <p id="mm-round" class="mm-round">Winners Semi-Final</p>
         </div>
         <p class="mm-sub">Ultimate Singles - Bracket - Pool A1</p>

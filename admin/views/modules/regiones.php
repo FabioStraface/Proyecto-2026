@@ -64,7 +64,13 @@ $lista = AdminModel::mdlListarRegionesConConteo();
                                         data-action="regiones"
                                         data-campo="borrar_region"
                                         data-id="<?php echo (int) $r["id"]; ?>"
-                                        data-nombre="<?php echo htmlspecialchars((string) $r["localidad"], ENT_QUOTES, "UTF-8"); ?>">Borrar</button>
+                                        data-titulo="<?php echo htmlspecialchars("¿Borrar la región «".$r["localidad"]."»?", ENT_QUOTES, "UTF-8"); ?>"
+                                        data-intro="Si aceptas se perderá exactamente esto:"
+                                        data-items="<?php echo htmlspecialchars(AdminController::ctrAttrLista(array(
+                                            "La región «".$r["localidad"]."» del listado y del calendario.",
+                                            "No hay jugadores ni torneos asociados.",
+                                            "Esta acción no se puede deshacer."
+                                        )), ENT_QUOTES, "UTF-8"); ?>">Borrar</button>
                                     <?php endif; ?>
                                 </td>
                             </tr>

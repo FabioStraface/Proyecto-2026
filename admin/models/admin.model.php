@@ -184,13 +184,110 @@ class AdminModel
         return $usos;
     }
 
-    public static function mdlBorrarJugador($id)
+    /* Tras dar de baja de torneos sin iniciar: ¿quedan partidas,
+       ranking, torneos creados o inscripciones de eventos ya jugados? */
+    public static function mdlJugadorTieneHistorial($id)
+    {
+        $id = (int) $id;
+        $conexion = Conexion::conectar();
+
+        $c = $conexion->prepare("SELECT COUNT(*) FROM partidas
+            WHERE id_jugador1 = ? OR id_jugador2 = ? OR ganador = ?");
+        $c->execute(array($id, $id, $id));
+        if ((int) $c->fetchColumn() > 0)
+        {
+            return true;
+        }
+
+        $c = $conexion->prepare("SELECT COUNT(*) FROM ranking WHERE id_jugador = ?");
+        $c->execute(array($id));
+        if ((int) $c->fetchColumn() > 0)
+        {
+            return true;
+        }
+
+        $c = $conexion->prepare("SELECT COUNT(*) FROM torneo WHERE id_usuario = ?");
+        $c->execute(array($id));
+        if ((int) $c->fetchColumn() > 0)
+        {
+            return true;
+        }
+
+        $c = $conexion->prepare("SELECT COUNT(*) FROM torneo_jugador tj
+            INNER JOIN torneo t ON t.id_torneo = tj.id_torneos
+            WHERE tj.id_jugador = ? AND t.fecha_inicio <= NOW()");
+        $c->execute(array($id));
+        if ((int) $c->fetchColumn() > 0)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    /* ============================================================
+       INSCRIPCIONES DEL JUGADOR (admin borrar)
+       Traigo torneo y fecha para saber si ya empezo.
+       ============================================================ */
+    public static function mdlInscripcionesJugador($id)
     {
         $conexion = Conexion::conectar();
+        $sentencia = $conexion->prepare("SELECT t.id_torneo, t.nombre, t.fecha_inicio, t.estado
+            FROM torneo_jugador tj
+            INNER JOIN torneo t ON t.id_torneo = tj.id_torneos
+            WHERE tj.id_jugador = ?
+            ORDER BY t.fecha_inicio ASC");
+        $sentencia->execute(array((int) $id));
+        $filas = $sentencia->fetchAll(PDO::FETCH_ASSOC);
+
+        return $filas ? $filas : array();
+    }
+
+    /* En curso: fecha de inicio ya paso y el torneo sigue abierto (estado 0).
+       Los cerrados (estado 1) no cuentan: son historial, no un evento actual. */
+    public static function mdlTorneoEnCurso($torneo)
+    {
+        if (!$torneo || empty($torneo["fecha_inicio"]))
+        {
+            return false;
+        }
+        if (!empty($torneo["estado"]))
+        {
+            return false;
+        }
+
+        return (strtotime($torneo["fecha_inicio"]) <= time());
+    }
+
+    /* Aun no empieza: fecha_inicio en el futuro (igual que la ficha publica). */
+    public static function mdlTorneoSinIniciar($torneo)
+    {
+        if (!$torneo || empty($torneo["fecha_inicio"]))
+        {
+            return false;
+        }
+
+        return (strtotime($torneo["fecha_inicio"]) > time());
+    }
+
+    /* Baja de un torneo que aun no empieza: cobros, inscripcion y rol. */
+    public static function mdlQuitarDeTorneoSinIniciar($idTorneo, $idJugador)
+    {
+        UsuariosModel::mdlQuitarOrganizador((int) $idJugador, (int) $idTorneo);
+
+        return TorneoModel::mdlQuitarJugadorDeTorneo((int) $idTorneo, (int) $idJugador);
+    }
+
+    public static function mdlBorrarJugador($id)
+    {
+        $id = (int) $id;
+        $conexion = Conexion::conectar();
+        /* Antes del jugador: fk_pago_jugador es RESTRICT. */
+        PagoModel::mdlBorrarPagosDeJugador($id, $conexion);
         $rol = $conexion->prepare("DELETE FROM torneo_organizador WHERE id_jugador = ?");
-        $rol->execute(array((int) $id));
+        $rol->execute(array($id));
         $sentencia = $conexion->prepare("DELETE FROM jugador WHERE id = ?");
-        return $sentencia->execute(array((int) $id));
+        return $sentencia->execute(array($id));
     }
 
     /* Mismo id/nick/puntos; apellidos = npc para marcarlo y que siga en brackets. */
@@ -234,7 +331,8 @@ class AdminModel
     {
         $conexion = Conexion::conectar();
         $consulta = $conexion->query("SELECT t.*, r.localidad,
-                (SELECT COUNT(*) FROM torneo_jugador tj WHERE tj.id_torneos = t.id_torneo) AS inscritos
+                (SELECT COUNT(*) FROM torneo_jugador tj WHERE tj.id_torneos = t.id_torneo) AS inscritos,
+                (SELECT COUNT(*) FROM partidas p WHERE p.id_torneo = t.id_torneo) AS partidas
             FROM torneo t
             INNER JOIN region r ON r.id = t.id_region
             ORDER BY t.fecha_inicio DESC");
@@ -250,7 +348,7 @@ class AdminModel
         return $fila ? $fila : null;
     }
 
-    public static function mdlCrearTorneo($nombre, $descripcion, $inicio, $fin, $maxEntrant, $idRegion, $idUsuario, $idRanking, $img)
+    public static function mdlCrearTorneo($nombre, $descripcion, $inicio, $fin, $maxEntrant, $idRegion, $idUsuario, $idRanking, $img, $precio = 5.00)
     {
         $img = trim((string) $img);
         if ($img === "")
@@ -260,60 +358,43 @@ class AdminModel
             TorneoModel::mdlAsegurarImgDefaultTorneo();
         }
         $conexion = Conexion::conectar();
-        $sql = "INSERT INTO torneo (nombre, descripcion, fecha_inicio, fecha_fin, img, max_entrant, estado, id_ranking, id_region, id_usuario)
-            VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)";
+        $sql = "INSERT INTO torneo (nombre, descripcion, fecha_inicio, fecha_fin, img, max_entrant, estado, id_ranking, id_region, id_usuario, precio)
+            VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)";
         $sentencia = $conexion->prepare($sql);
         return $sentencia->execute(array(
             $nombre, $descripcion, $inicio, $fin, $img,
-            (int) $maxEntrant, (int) $idRanking, (int) $idRegion, (int) $idUsuario
+            (int) $maxEntrant, (int) $idRanking, (int) $idRegion, (int) $idUsuario,
+            round((float) $precio, 2)
         ));
     }
 
-    public static function mdlActualizarTorneo($id, $nombre, $descripcion, $inicio, $fin, $maxEntrant, $idRegion, $estado, $img = "")
+    public static function mdlActualizarTorneo($id, $nombre, $descripcion, $inicio, $fin, $maxEntrant, $idRegion, $estado, $img = "", $precio = 5.00)
     {
         $conexion = Conexion::conectar();
         $img = trim((string) $img);
+        $precio = round((float) $precio, 2);
         if ($img !== "")
         {
             $sql = "UPDATE torneo SET nombre = ?, descripcion = ?, fecha_inicio = ?, fecha_fin = ?,
-                    img = ?, max_entrant = ?, id_region = ?, estado = ?
+                    img = ?, max_entrant = ?, id_region = ?, estado = ?, precio = ?
                 WHERE id_torneo = ?";
-            $params = array($nombre, $descripcion, $inicio, $fin, $img, (int) $maxEntrant, (int) $idRegion, (int) $estado, (int) $id);
+            $params = array($nombre, $descripcion, $inicio, $fin, $img, (int) $maxEntrant, (int) $idRegion, (int) $estado, $precio, (int) $id);
         }
         else
         {
             $sql = "UPDATE torneo SET nombre = ?, descripcion = ?, fecha_inicio = ?, fecha_fin = ?,
-                    max_entrant = ?, id_region = ?, estado = ?
+                    max_entrant = ?, id_region = ?, estado = ?, precio = ?
                 WHERE id_torneo = ?";
-            $params = array($nombre, $descripcion, $inicio, $fin, (int) $maxEntrant, (int) $idRegion, (int) $estado, (int) $id);
+            $params = array($nombre, $descripcion, $inicio, $fin, (int) $maxEntrant, (int) $idRegion, (int) $estado, $precio, (int) $id);
         }
         $sentencia = $conexion->prepare($sql);
         return $sentencia->execute($params);
     }
 
-    /* Borra partidas e inscritos. No toca ranking ni puntuacion de jugadores. */
+    /* Misma limpieza que el sitio publico (partidas, inscritos, NPC huerfanos). */
     public static function mdlBorrarTorneo($id)
     {
-        $id = (int) $id;
-        $conexion = Conexion::conectar();
-        $conexion->beginTransaction();
-        try
-        {
-            $a = $conexion->prepare("DELETE FROM partidas WHERE id_torneo = ?");
-            $a->execute(array($id));
-            $b = $conexion->prepare("DELETE FROM torneo_jugador WHERE id_torneos = ?");
-            $b->execute(array($id));
-            UsuariosModel::mdlLimpiarOrganizadoresDeTorneo($id);
-            $c = $conexion->prepare("DELETE FROM torneo WHERE id_torneo = ?");
-            $c->execute(array($id));
-            $conexion->commit();
-            return $c->rowCount() > 0;
-        }
-        catch (PDOException $e)
-        {
-            $conexion->rollBack();
-            return false;
-        }
+        return TorneoModel::mdlBorrarTorneo($id);
     }
 
     /* Primer id de ranking (FK obligatorio; el PHP publico no lo usa). */

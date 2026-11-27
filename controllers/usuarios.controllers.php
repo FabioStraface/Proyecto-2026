@@ -55,7 +55,7 @@ class UsuarioController
                 $contador =  UsuariosModel::mdlsacar_num_usuario($usuario,$password);
                 if ($contador == 0) 
                 {
-                    $error = "Este usuario no existe o has escrito mal la contraseña";
+                    $error = "Este usuario no existe o has escrito mal la contraseña.";
                 }
                 else 
                 {
@@ -93,7 +93,7 @@ class UsuarioController
                 {
                     if (UsuariosModel::mdlExisteUsuario($usuario)) 
                     {
-                        $error = "Este usuario ya existe";
+                        $error = "Este usuario ya existe.";
                     }
                     else 
                     {
@@ -103,7 +103,7 @@ class UsuarioController
                     }
                 }
                 else {
-                    $error = "Las contraseñas no son iguales";
+                    $error = "Las contraseñas no son iguales.";
                 }
             }
 

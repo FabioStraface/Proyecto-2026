@@ -16,7 +16,7 @@ $claseVs = ($vistaPf == "versus") ? "tnav-link tnav-on" : "tnav-link";
 $idHrefPf = (isset($idPerfil) && (int) $idPerfil > 0) ? (int) $idPerfil : 0;
 $hrefPf = Ruta::url("perfil", $idHrefPf);
 ?>
-<nav class="tnav" aria-label="Navegacion del perfil">
+<nav class="tnav" aria-label="Navegación del perfil">
     <a class="<?= $claseGen ?>" href="<?= $hrefPf ?>">General</a>
     <a class="<?= $claseEv ?>" href="<?= Ruta::url('perfil', $idHrefPf, array('vista' => 'torneos')) ?>">Torneos</a>
     <a class="<?= $claseVs ?>" href="<?= Ruta::url('perfil', $idHrefPf, array('vista' => 'versus')) ?>">Versus</a>

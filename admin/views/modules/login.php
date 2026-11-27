@@ -18,8 +18,9 @@ $errorLogin = $adminCtrl->ctrLogin();
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <title>Login · Torneo Admin</title>
+    <title>Login · Arena Admin</title>
     <base href="<?php echo htmlspecialchars(AdminRuta::baseHref(), ENT_QUOTES, "UTF-8"); ?>">
+    <link rel="icon" type="image/png" href="<?php echo htmlspecialchars(AdminRuta::absPublico("views/assets/img/favicon.png"), ENT_QUOTES, "UTF-8"); ?>?v=arena3">
     <!-- CSS de la plantilla: views/vendor y views/css -->
     <link href="<?php echo htmlspecialchars(AdminRuta::asset("vendor/fontawesome-free/css/all.min.css"), ENT_QUOTES, "UTF-8"); ?>" rel="stylesheet" type="text/css">
     <link href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i" rel="stylesheet">

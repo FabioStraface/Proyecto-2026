@@ -32,7 +32,7 @@ $puestoRankPf = $perfil['puestoRank'];
                 foreach ($eventosPf as $iEv => $ev)
                 {
                     $bloques = (int) $ev['bloques'];
-                    $srcImg = "views/assets/img/blog/".htmlspecialchars($ev['img']);
+                    $srcImg = "views/assets/img/blog/".htmlspecialchars($ev['img'])."?v=3";
                     $fechaEv = date("d/m/Y", strtotime($ev['fecha_inicio']));
             ?>
             <li class="pf-ev">

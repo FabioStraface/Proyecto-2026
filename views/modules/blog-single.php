@@ -39,14 +39,14 @@
                 <div class="col-lg-8 col-sm-12 col-xs-12">
                     <div class="post-slide-blog">
                         <div class="blog-img bc_bottom">
-                            <img src="views/assets/img/blog/<?= $valor['img'] ?>" class="img-fluid tor-cover" alt="image" />
+                            <img src="views/assets/img/blog/<?= htmlspecialchars((string) $valor['img'], ENT_QUOTES, 'UTF-8') ?>?v=3" class="img-fluid tor-cover" alt="" />
                         </div>
                         <p><?= $valor['descripcion'] ?></p>
                     </div>
                     <div class="author_part">
                         <h3 class="blog_head_title">AUTOR: <?= $jugador['usuario'] ?></h3>
                         <div class="single_author">
-                            <img src="views/assets/img/blog/<?= $jugador['img'] ?>" alt="" />
+                            <img src="views/assets/img/blog/<?= htmlspecialchars((string) $jugador['img'], ENT_QUOTES, 'UTF-8') ?>?v=3" alt="" />
                             <h1 style="padding-top: 0.7em;"><?= $jugador['nombre'] ?> <?= $jugador['apellidos'] ?></h4>
                         </div>
                     </div><!--- END AUTHOR PART -->			

@@ -1,3 +1,4 @@
+<link rel="icon" type="image/png" href="views/assets/img/favicon.png?v=arena3">
 <link rel="stylesheet" href="views/assets/css/app.css">
 <link href="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" rel="stylesheet" id="bootstrap-css">
 <script src="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"></script>
@@ -40,7 +41,7 @@
                      <input type="text" name="user"  class="form-control" id="user" aria-describedby="emailHelp" placeholder="Introduce usuario">
                   </div>
                   <div class="form-group">
-                     <label for="exampleInputEmail1">contraseña</label>
+                     <label for="exampleInputEmail1">Contraseña</label>
                      <input type="password" name="pass" id="pass"  class="form-control" aria-describedby="emailHelp" placeholder="Introduce contraseña">
                   </div>
                   <div class="col-md-12 text-center ">
@@ -53,10 +54,10 @@
                      </div>
                   </div>
                   <div class="form-group">
-                     <p class="text-center">No tienes cuenta? <a href="registrate" id="signup">Registrate</a></p>
+                     <p class="text-center">¿No tienes cuenta? <a href="registrate" id="signup">Regístrate</a></p>
                   </div>
                   <div class="form-group">
-                     <p class="text-center">Quieres volver al inicio? <a href="inicio" id="signup">Inicio</a></p>
+                     <p class="text-center">¿Quieres volver al inicio? <a href="inicio" id="signup">Inicio</a></p>
                   </div>
                </form>
 				</div>

@@ -18,9 +18,10 @@ if (!function_exists("tpFotoJugador"))
         }
 
         $blog = "views/assets/img/blog/".$nombre;
+        /* ?v=3: mismas fotos de internet que en cabecera. */
         if (is_file($blog))
         {
-            return $blog;
+            return $blog."?v=3";
         }
 
         $faces = "admin/views/images/faces/".$nombre;
@@ -35,11 +36,15 @@ if (!function_exists("tpFotoJugador"))
 
 $tpListaSimple = !empty($tpListaSimple);
 $tpMostrarOrg = !empty($tpMostrarOrg);
+$tpMostrarBorrarAsi = isset($tpMostrarBorrarAsi) ? !empty($tpMostrarBorrarAsi) : $tpMostrarOrg;
+$tpMostrarDesapuntar = !empty($tpMostrarDesapuntar);
+$tpYoId = isset($tpYoId) ? (int) $tpYoId : 0;
 $tpOrgIds = (isset($tpOrgIds) && is_array($tpOrgIds)) ? $tpOrgIds : array();
 /* id_usuario del torneo: ya reporta, no puede ser organizador de si mismo. */
 $tpIdCreador = isset($tpIdCreador) ? (int) $tpIdCreador : 0;
+$tpHayAcciones = ($tpMostrarOrg || $tpMostrarDesapuntar);
 $tpClaseCard = $tpListaSimple ? "tp-card tp-card-lista" : "tp-card";
-if ($tpMostrarOrg)
+if ($tpHayAcciones)
 {
     $tpClaseCard .= " tp-card-org";
 }
@@ -61,7 +66,7 @@ if ($tpMostrarOrg)
             ?>
             <div class="tp-search-wrap">
                 <span class="tp-search-ico" aria-hidden="true">⌕</span>
-                <input class="tp-search" id="tp-buscar" type="search" placeholder="Search players..." autocomplete="off">
+                <input class="tp-search" id="tp-buscar" type="search" placeholder="Buscar jugadores..." autocomplete="off">
             </div>
             <div class="tp-stand-head">
                 <?php
@@ -77,8 +82,8 @@ if ($tpMostrarOrg)
                 <span class="tp-col-player">jugador</span>
                 <span class="tp-col-seed">seed</span>
                 <?php
-                    /* Columna extra: solo la ve el creador del torneo. */
-                    if ($tpMostrarOrg)
+                    /* Columna extra: creador/admin o el inscrito que puede desapuntarse. */
+                    if ($tpHayAcciones)
                     {
                 ?>
                 <span class="tp-col-acc">acciones</span>
@@ -145,20 +150,23 @@ if ($tpMostrarOrg)
                     </span>
                     <span class="tp-col-seed">#<?= (int) $fila['seed'] ?></span>
                     <?php
-                        /* Acciones: organizador (no el creador) y borrar jugador. */
-                        if ($tpMostrarOrg)
+                        /* Acciones: organizador (no el creador), borrar (admin/creador)
+                           o desapuntarse (solo la fila del logueado). */
+                        if ($tpHayAcciones)
                         {
                             $idFilaOrg = isset($fila["id"]) ? (int) $fila["id"] : 0;
                             $esNpcFila = (strpos((string) $fila["usuario"], "NPC") === 0);
                             $yaOrgFila = isset($tpOrgIds[$idFilaOrg]);
-                            /* El creador ya gestiona el cuadro: no hay rol extra. */
+                            /* El creador y el admin ya gestionan el cuadro: no hay rol extra. */
                             $esCreadorFila = ($tpIdCreador > 0 && $idFilaOrg === $tpIdCreador);
+                            $esAdminFila = ((string) $fila["usuario"] === "admin");
+                            $esMiFila = ($tpYoId > 0 && $idFilaOrg === $tpYoId);
                     ?>
                     <span class="tp-col-acc">
                         <?php
-                            if (!$esNpcFila && $idFilaOrg > 0)
+                            if ($tpMostrarOrg && !$esNpcFila && $idFilaOrg > 0)
                             {
-                                if (!$esCreadorFila)
+                                if (!$esCreadorFila && !$esAdminFila)
                                 {
                                     if ($yaOrgFila)
                                     {
@@ -181,10 +189,23 @@ if ($tpMostrarOrg)
                         <?php
                                     }
                                 }
+                                /* En tu propia fila no sale Borrar: se usa Desapuntarme. */
+                                if (!empty($tpMostrarBorrarAsi) && !$esMiFila)
+                                {
                         ?>
                         <form method="post" class="tp-org-form" onsubmit="return confirm('¿Borrar a este jugador del torneo?');">
                             <input type="hidden" name="asi_borrar_jugador" value="<?= $idFilaOrg ?>">
                             <button type="submit" class="tp-org-btn tp-org-btn-del">Borrar jugador</button>
+                        </form>
+                        <?php
+                                }
+                            }
+                            if ($tpMostrarDesapuntar && $esMiFila && !$esNpcFila)
+                            {
+                        ?>
+                        <form method="post" class="tp-org-form" onsubmit="return confirm('¿Quieres desapuntarte de este torneo?');">
+                            <input type="hidden" name="asi_desapuntarme" value="1">
+                            <button type="submit" class="tp-org-btn tp-org-btn-del">Desapuntarme</button>
                         </form>
                         <?php
                             }
@@ -218,7 +239,7 @@ if ($tpMostrarOrg)
                     }
                 ?>
             </ol>
-            <nav class="tp-pager" id="tp-pager-stand" aria-label="Paginacion del standing"></nav>
+            <nav class="tp-pager" id="tp-pager-stand" aria-label="Paginación del standing"></nav>
         </article>
     </div>
 </section>

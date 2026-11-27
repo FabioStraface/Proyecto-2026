@@ -5,7 +5,7 @@
    CALENDARIO DE TORNEOS
    Mes lun-dom. Barras = inicio a fin. El titulo abre el modal
    de mes/anio (min ene 2025, max mes actual).
-   GET region = filtro de localidad (otro clic lo quita).
+   GET region = filtro de localidad (otro clic en la misma region lo quita).
    ============================================================ */
 $idRegionCal = isset($_GET['region']) ? (int) $_GET['region'] : 0;
 $anioCal = isset($_GET['anio']) ? (int) $_GET['anio'] : (int) date("Y");
@@ -175,7 +175,7 @@ $cfgMesCal = array(
             ?>
         </div>
 
-        <!-- Leyenda: clic filtra; otro clic en la misma region quita el filtro -->
+        <!-- Leyenda: clic filtra; otro clic en la misma region quita el filtro. -->
         <div class="cal-legend">
             <p class="cal-legend-h">Regiones:</p>
             <ul class="cal-legend-list">
@@ -183,6 +183,7 @@ $cfgMesCal = array(
                     foreach ($regionesCal as $reg)
                     {
                         $idReg = (int) $reg['id'];
+                        $nomReg = (string) $reg['localidad'];
                         $colReg = $regCtrlCal->ctrColorRegion($idReg);
                         $estaOn = ($idRegionCal == $idReg);
                         $extraChip = $extraBase;
@@ -198,8 +199,8 @@ $cfgMesCal = array(
                         }
                 ?>
                 <li>
-                    <a class="<?php echo $claseChip; ?>" href="<?php echo htmlspecialchars($hrefChip); ?>" style="--cal-fondo: <?php echo $colReg['fondo']; ?>; --cal-tinta: <?php echo $colReg['tinta']; ?>;">
-                        <?php echo htmlspecialchars($reg['localidad']); ?>
+                    <a class="<?php echo $claseChip; ?>" href="<?php echo htmlspecialchars($hrefChip); ?>" title="<?php echo htmlspecialchars($nomReg, ENT_QUOTES, "UTF-8"); ?>" style="--cal-fondo: <?php echo $colReg['fondo']; ?>; --cal-tinta: <?php echo $colReg['tinta']; ?>;">
+                        <?php echo htmlspecialchars($nomReg, ENT_QUOTES, "UTF-8"); ?>
                     </a>
                 </li>
                 <?php

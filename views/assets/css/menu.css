@@ -277,7 +277,15 @@ transition: .3s all ease; }
 border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
 .sticky-wrapper .site-navbar .site-menu-toggle {
 color: #fff; }
-.site-logo img{width:150px;}
+/* Cabecera: logo un poco mas grande, sin ensanchar de mas la barra.
+   El pie usa .footer_logo img (150px) y logo-footer.png. */
+.site-logo img {
+    width: auto;
+    height: 56px;
+    max-height: 64px;
+    max-width: 280px;
+    object-fit: contain;
+}
 .sticky-wrapper .site-navbar .site-logo a {
 color: #fff; }
 .sticky-wrapper .site-navbar .site-menu > li > a {

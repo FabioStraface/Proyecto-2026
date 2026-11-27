@@ -8,7 +8,7 @@
         <div class="row text-center">					
             <div class="col-lg-4 col-sm-4 col-xs-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s" data-wow-offset="0">
                 <div class="home_single_blog">
-                    <img src="views/assets//img/blog/1.jpg" class="img-fluid" alt="blog-image" />
+                    <img src="views/assets/img/blog/1.jpg?v=3" class="img-fluid tor-cover" alt="" />
                     <div class="home_blog_content">
                         <div class="blog_title_info">
                             <h2><a href="blog-single">Tiktok Illegally collecting data sharing</a></h2>
@@ -22,7 +22,7 @@
             </div><!-- END COL -->				
             <div class="col-lg-4 col-sm-4 col-xs-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s" data-wow-offset="0">
                 <div class="home_single_blog">
-                    <img src="views/assets//img/blog/2.jpg" class="img-fluid" alt="blog-image" />
+                    <img src="views/assets/img/blog/2.jpg?v=3" class="img-fluid tor-cover" alt="" />
                     <div class="home_blog_content">
                         <div class="blog_title_info">
                             <h2><a href="blog-single">How can use our latest news by Monoline</a></h2>
@@ -36,7 +36,7 @@
             </div><!-- END COL -->				
             <div class="col-lg-4 col-sm-4 col-xs-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s" data-wow-offset="0">
                 <div class="home_single_blog">
-                    <img src="views/assets//img/blog/3.jpg" class="img-fluid" alt="blog-image" />
+                    <img src="views/assets/img/blog/3.jpg?v=3" class="img-fluid tor-cover" alt="" />
                     <div class="home_blog_content">
                         <div class="blog_title_info">
                             <h2><a href="blog-single">Learning and growing in the first year</a></h2>

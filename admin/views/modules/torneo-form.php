@@ -100,7 +100,18 @@ if (!function_exists("adminFechaLocal"))
             </div>
 
             <div class="form-row">
-                <div class="form-group col-md-6">
+                <div class="form-group col-md-4">
+                    <?php
+                        /* Cuota que cobra la inscripcion (Stripe / PayPal). */
+                        $precioForm = (isset($torneo["precio"]) && is_numeric($torneo["precio"])) ? (float) $torneo["precio"] : 5.00;
+                    ?>
+                    <label for="precio">Precio (€)</label>
+                    <input type="number" class="form-control" id="precio" name="precio" required
+                        min="5" max="20" step="0.01"
+                        value="<?php echo htmlspecialchars(number_format($precioForm, 2, ".", ""), ENT_QUOTES, "UTF-8"); ?>">
+                    <small class="form-text text-muted">Cuota de inscripción. Entre 5,00 € y 20,00 €.</small>
+                </div>
+                <div class="form-group col-md-4">
                     <label for="id_region">Región</label>
                     <select class="form-control" id="id_region" name="id_region" required>
                         <?php foreach ($regiones as $reg): ?>
@@ -111,7 +122,7 @@ if (!function_exists("adminFechaLocal"))
                     </select>
                 </div>
                 <?php if (!$esNuevo): ?>
-                <div class="form-group col-md-6 d-flex align-items-end">
+                <div class="form-group col-md-4 d-flex align-items-end">
                     <div class="custom-control custom-checkbox">
                         <input type="checkbox" class="custom-control-input" id="estado" name="estado" value="1"<?php echo !empty($torneo["estado"]) ? " checked" : ""; ?>>
                         <label class="custom-control-label" for="estado">Torneo cerrado (ya hay campeón)</label>

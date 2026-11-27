@@ -24,7 +24,7 @@
 
     <!-- Modal de confirmacion de borrado (jugadores, torneos, personajes, regiones) -->
     <div class="modal fade" id="borrarModal" tabindex="-1" role="dialog" aria-labelledby="borrarModalLabel" aria-hidden="true">
-        <div class="modal-dialog" role="document">
+        <div class="modal-dialog modal-dialog-centered" role="document">
             <div class="modal-content">
                 <form method="post" id="formBorrar" action="">
                     <input type="hidden" name="id" id="borrarId" value="">
@@ -36,7 +36,8 @@
                         </button>
                     </div>
                     <div class="modal-body">
-                        ¿Seguro que quieres borrar <strong id="borrarNombre"></strong>? Esta acción no se puede deshacer.
+                        <p id="borrarIntro" class="mb-2">Si aceptas se perderá exactamente esto:</p>
+                        <ul id="borrarLista" class="mb-0 pl-3"></ul>
                     </div>
                     <div class="modal-footer">
                         <button class="btn btn-secondary" type="button" data-dismiss="modal">Cancelar</button>
@@ -92,14 +93,26 @@
             }
         });
 
-        /* Borrar: rellena el modal y lo abre (Aceptar / Cancelar) */
+        /* Borrar: titulo, lista de perdidas y Aceptar / Cancelar */
         $(document).on("click", "button[data-target='#borrarModal']", function (e) {
             e.preventDefault();
             var btn = $(this);
+            var titulo = btn.attr("data-titulo") || "¿Borrar?";
+            var intro = btn.attr("data-intro") || "Si aceptas se perderá exactamente esto:";
+            var items = (btn.attr("data-items") || "").split("||");
+            var lista = $("#borrarLista");
             $("#formBorrar").attr("action", btn.attr("data-action"));
             $("#borrarId").val(btn.attr("data-id"));
             $("#borrarCampo").attr("name", btn.attr("data-campo"));
-            $("#borrarNombre").text(btn.attr("data-nombre"));
+            $("#borrarModalLabel").text(titulo);
+            $("#borrarIntro").text(intro);
+            lista.empty();
+            items.forEach(function (txt) {
+                txt = $.trim(txt);
+                if (txt) {
+                    lista.append($("<li></li>").text(txt));
+                }
+            });
             $("#borrarModal").modal("show");
         });
 

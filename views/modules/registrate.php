@@ -1,3 +1,4 @@
+<link rel="icon" type="image/png" href="views/assets/img/favicon.png?v=arena3">
 <link rel="stylesheet" href="views/assets/css/app.css">
 <link href="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" rel="stylesheet" id="bootstrap-css">
 <script src="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"></script>
@@ -21,7 +22,7 @@
 				<div class="myform form ">
                <div class="logo mb-3">
                   <div class="col-md-12 text-center">
-                     <h1>Registrate</h1>
+                     <h1>Regístrate</h1>
                   </div>
                </div>
                <?php
@@ -56,11 +57,11 @@
                      <input type="password" name="password2" id="password2"  class="form-control" aria-describedby="emailHelp" placeholder="Repite la contraseña">
                   </div>
                   <div class="col-md-12 text-center mb-3">
-                     <button type="submit" class=" btn btn-block mybtn btn-primary tx-tfm">Registrate</button>
+                     <button type="submit" class=" btn btn-block mybtn btn-primary tx-tfm">Regístrate</button>
                   </div>
                   <div class="col-md-12 ">
                      <div class="form-group">
-                        <p class="text-center"><a href="login" id="signin">Ya tienes cuenta?</a></p>
+                        <p class="text-center"><a href="login" id="signin">¿Ya tienes cuenta?</a></p>
                      </div>
                   </div>
                      </div>

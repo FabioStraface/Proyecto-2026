@@ -256,11 +256,10 @@ class TorneoController{
     }
 
     /* ============================================================
-       INSCRIPCION PUBLICA (JUGADOR LOGUEADO)
-       Solo si el torneo no ha empezado, hay plaza y no esta ya.
-       Devuelve un codigo para el mensaje de la vista.
+       ¿PUEDE INSCRIBIRSE ESTE JUGADOR?
+       Mismas reglas que el alta: sesion, no iniciado, plaza, no duplicado.
        ============================================================ */
-    public function ctrInscribirJugadorLogueado($idTorneo)
+    public function ctrPuedeInscribirse($idTorneo)
     {
         if (!isset($_SESSION['id']))
         {
@@ -289,6 +288,28 @@ class TorneoController{
         {
             return "lleno";
         }
+
+        return "ok";
+    }
+
+    /* ============================================================
+       INSCRIPCION PUBLICA (JUGADOR LOGUEADO)
+       Solo si el torneo no ha empezado, hay plaza y no esta ya.
+       Devuelve un codigo para el mensaje de la vista.
+       ============================================================ */
+    public function ctrInscribirJugadorLogueado($idTorneo)
+    {
+        $idTorneo = (int) $idTorneo;
+        $puede = $this->ctrPuedeInscribirse($idTorneo);
+        if ($puede !== "ok")
+        {
+            return $puede;
+        }
+
+        $idJugador = (int) $_SESSION['id'];
+        $torneo = $this->ctrSacarTorneo($idTorneo);
+        $max = isset($torneo['max_entrant']) ? (int) $torneo['max_entrant'] : 0;
+        $total = (int) $this->ctrSacarTotalAsistentes($idTorneo);
 
         /* Seed temporal; luego se reordena por puntuacion. */
         $seedTmp = ($max > 0) ? $max : ($total + 1);
@@ -570,6 +591,18 @@ class TorneoController{
         return UsuariosModel::mdlEsOrganizadorTorneo($idSesion, $idTorneo);
     }
 
+    /* Nick admin de la sesion (panel y web publica). */
+    public static function ctrEsAdminSesion()
+    {
+        return isset($_SESSION["usuario"]) && (string) $_SESSION["usuario"] === "admin";
+    }
+
+    /* Creador o admin: rol de organizador y (si no ha empezado) baja de inscritos. */
+    public static function ctrPuedeGestionarAsistentes($idTorneo)
+    {
+        return self::ctrEsCreadorTorneo($idTorneo) || self::ctrEsAdminSesion();
+    }
+
     /* estado = 1: ya hay campeon (Grand Final o reset). */
     public static function ctrTorneoEstaCerrado($idTorneo)
     {
@@ -587,14 +620,14 @@ class TorneoController{
     }
 
     /* ============================================================
-       HACER / QUITAR ORGANIZADOR (solo el creador del torneo)
-       Misma fila de jugador; el rol va en torneo_organizador.
+       HACER / QUITAR ORGANIZADOR
+       Creador del torneo o admin. El rol va en torneo_organizador.
        ============================================================ */
     public function ctrCambiarOrganizador($idTorneo, $idJugador, $accion)
     {
         $idTorneo = (int) $idTorneo;
         $idJugador = (int) $idJugador;
-        if (!self::ctrEsCreadorTorneo($idTorneo))
+        if (!self::ctrPuedeGestionarAsistentes($idTorneo))
         {
             return "sin permiso";
         }
@@ -625,6 +658,11 @@ class TorneoController{
         {
             return "error";
         }
+        /* El admin ya puede gestionar el cuadro: no necesita el rol. */
+        if ((string) $jugador["usuario"] === "admin")
+        {
+            return "admin";
+        }
 
         if ($accion == "quitar")
         {
@@ -643,14 +681,15 @@ class TorneoController{
 
     /* ============================================================
        BORRAR JUGADOR DE LOS ASISTENTES
-       Solo el creador. Si el cuadro ya tiene partidas, no se toca.
+       Creador, o admin si el torneo aun no ha empezado.
+       Si el cuadro ya tiene partidas, no se toca.
        Si organizaba este torneo, tambien se le quita el rol.
        ============================================================ */
     public function ctrQuitarJugadorDelTorneo($idTorneo, $idJugador)
     {
         $idTorneo = (int) $idTorneo;
         $idJugador = (int) $idJugador;
-        if (!self::ctrEsCreadorTorneo($idTorneo) || $idJugador <= 0)
+        if ($idJugador <= 0 || !self::ctrPuedeGestionarAsistentes($idTorneo))
         {
             return "sin permiso";
         }
@@ -660,6 +699,11 @@ class TorneoController{
         {
             return "cerrado";
         }
+        /* Admin (si no es el creador): solo en torneos con fecha futura. */
+        if (self::ctrEsAdminSesion() && !self::ctrEsCreadorTorneo($idTorneo) && !$this->ctrTorneoSinIniciar($torneo))
+        {
+            return "iniciado";
+        }
         if ($this->ctrEsNpc($idJugador))
         {
             return "npc";
@@ -667,6 +711,51 @@ class TorneoController{
         if (TorneoModel::mdlHayPartidasTorneo($idTorneo))
         {
             return "con partidas";
+        }
+
+        $inscrito = TorneoModel::mdlSacarSeedJugador("torneo_jugador", $idJugador, $idTorneo);
+        if (!$inscrito)
+        {
+            return "no inscrito";
+        }
+
+        UsuariosModel::mdlQuitarOrganizador($idJugador, $idTorneo);
+        TorneoModel::mdlQuitarJugadorDeTorneo($idTorneo, $idJugador);
+        $this->ctrRehacerSeedPorPuntos($idTorneo);
+
+        return "ok";
+    }
+
+    /* ============================================================
+       DESAPUNTARSE (solo el logueado, y solo a si mismo)
+       En Asistentes. No gestiona a otros jugadores.
+       Solo si el torneo aun no ha empezado y no hay partidas.
+       ============================================================ */
+    public function ctrDesapuntarseLogueado($idTorneo)
+    {
+        if (!isset($_SESSION["id"]))
+        {
+            return "login";
+        }
+        $idTorneo = (int) $idTorneo;
+        $idJugador = (int) $_SESSION["id"];
+        if ($idTorneo < 1 || $idJugador < 1)
+        {
+            return "error";
+        }
+        if ($this->ctrEsNpc($idJugador))
+        {
+            return "npc";
+        }
+
+        $torneo = $this->ctrSacarTorneo($idTorneo);
+        if (!$torneo || !empty($torneo["estado"]))
+        {
+            return "cerrado";
+        }
+        if (!$this->ctrTorneoSinIniciar($torneo) || TorneoModel::mdlHayPartidasTorneo($idTorneo))
+        {
+            return "iniciado";
         }
 
         $inscrito = TorneoModel::mdlSacarSeedJugador("torneo_jugador", $idJugador, $idTorneo);
@@ -710,7 +799,7 @@ class TorneoController{
         }
         if (!isset($_SESSION["id"]))
         {
-            return "Debes iniciar sesion.";
+            return "Debes iniciar sesión.";
         }
 
         $idEdit = isset($_POST["id"]) ? (int) $_POST["id"] : 0;
@@ -720,6 +809,9 @@ class TorneoController{
         $fechaFin = isset($_POST["fecha_fin"]) ? trim((string) $_POST["fecha_fin"]) : "";
         $maxEntrant = isset($_POST["max_entrant"]) ? (int) $_POST["max_entrant"] : 0;
         $idRegion = isset($_POST["id_region"]) ? (int) $_POST["id_region"] : 0;
+        /* Acepta 5,00 o 5.00. Cuota de inscripcion entre 5 y 20 euros. */
+        $precioRaw = isset($_POST["precio"]) ? str_replace(",", ".", trim((string) $_POST["precio"])) : "";
+        $precio = is_numeric($precioRaw) ? round((float) $precioRaw, 2) : 0;
 
         if (strlen($nombre) < 3 || strlen($nombre) > 150)
         {
@@ -727,18 +819,22 @@ class TorneoController{
         }
         if ($descripcion === "" || strlen($descripcion) > 4000)
         {
-            return "Escribe una descripcion (maximo 4000 caracteres).";
+            return "Escribe una descripción (máximo 4000 caracteres).";
         }
         if ($maxEntrant !== 32 && $maxEntrant !== 64)
         {
             return "El cuadro solo puede ser de 32 o 64.";
+        }
+        if ($precio < 5 || $precio > 20)
+        {
+            return "El precio debe estar entre 5,00 € y 20,00 €.";
         }
 
         $marcaInicio = strtotime(str_replace("T", " ", $fechaInicio));
         $marcaFin = strtotime(str_replace("T", " ", $fechaFin));
         if ($marcaInicio === false || $marcaFin === false)
         {
-            return "Las fechas no son validas.";
+            return "Las fechas no son válidas.";
         }
         $diaInicio = date("Y-m-d", $marcaInicio);
         $hoy = date("Y-m-d");
@@ -763,7 +859,7 @@ class TorneoController{
         }
         if (!isset($regionesOk[$idRegion]))
         {
-            return "Elige una region valida.";
+            return "Elige una región válida.";
         }
 
         $inicioSql = date("Y-m-d H:i:s", $marcaInicio);
@@ -784,7 +880,7 @@ class TorneoController{
             {
                 return "No puedes editar este torneo.";
             }
-            $ok = TorneoModel::mdlActualizarTorneo($idEdit, $nombre, $descripcion, $inicioSql, $finSql, $maxEntrant, $idRegion, $img);
+            $ok = TorneoModel::mdlActualizarTorneo($idEdit, $nombre, $descripcion, $inicioSql, $finSql, $maxEntrant, $idRegion, $img, $precio);
             if (!$ok)
             {
                 return "No se han podido guardar los cambios.";
@@ -795,7 +891,7 @@ class TorneoController{
         }
 
         $idRanking = TorneoModel::mdlPrimerIdRanking();
-        $ok = TorneoModel::mdlCrearTorneo($nombre, $descripcion, $inicioSql, $finSql, $maxEntrant, $idRegion, $idUsuario, $idRanking, $img);
+        $ok = TorneoModel::mdlCrearTorneo($nombre, $descripcion, $inicioSql, $finSql, $maxEntrant, $idRegion, $idUsuario, $idRanking, $img, $precio);
         if (!$ok)
         {
             return "No se ha podido crear el torneo.";
@@ -807,8 +903,52 @@ class TorneoController{
     }
 
     /* ============================================================
+       ¿SE PUEDE BORRAR ESTE TORNEO AHORA?
+       Temporada actual: solo si no ha empezado y no hay inscritos.
+       ============================================================ */
+    public function ctrPuedeBorrarTorneo($torneo)
+    {
+        if (!$torneo)
+        {
+            return array("ok" => false, "motivo" => "No se ha encontrado el torneo.");
+        }
+        $inscritos = TorneoModel::mdlContarInscritos((int) $torneo["id_torneo"]);
+        $tempCtrl = new TemporadaController();
+        $actual = $tempCtrl->ctrTemporadaActual();
+
+        return TorneoModel::mdlPuedeBorrarTorneo(
+            $torneo,
+            $inscritos,
+            $tempCtrl->ctrFechaInicioTemporada($actual),
+            $tempCtrl->ctrFechaFinTemporada($actual)
+        );
+    }
+
+    /* Lineas del modal de Mis torneos: que se pierde al borrar. */
+    public function ctrLineasAvisoBorrarTorneo($torneo)
+    {
+        $id = (int) $torneo["id_torneo"];
+        $nombre = (string) $torneo["nombre"];
+        $inscritos = TorneoModel::mdlContarInscritos($id);
+        $partidas = TorneoModel::mdlContarPartidasTorneo($id);
+        $npcs = TorneoModel::mdlNicksNpcHuerfanosDelTorneo($id);
+        $lineas = array();
+        $lineas[] = "El torneo «".$nombre."» (ficha, calendario y listados).";
+        $lineas[] = $inscritos." inscripción(es).";
+        $lineas[] = $partidas." partida(s) del cuadro.";
+        $lineas[] = "El historial de ese evento en los perfiles.";
+        $lineas[] = "El ranking de temporadas ya cerradas no se recalcula.";
+        if (count($npcs) > 0)
+        {
+            $lineas[] = "Se borrarán también estas cuentas NPC (era su último torneo): ".implode(", ", $npcs).".";
+        }
+
+        return $lineas;
+    }
+
+    /* ============================================================
        BORRAR TORNEO DESDE MIS TORNEOS
-       Solo el creador. Misma limpieza que el panel.
+       Solo el creador. Misma regla de temporada que el panel.
        ============================================================ */
     public function ctrBorrarTorneoLogueado()
     {
@@ -819,6 +959,14 @@ class TorneoController{
         $id = isset($_POST["id"]) ? (int) $_POST["id"] : 0;
         if ($id <= 0 || !self::ctrEsCreadorTorneo($id))
         {
+            header("Location: ".Ruta::abs(Ruta::url("mis-torneos")));
+            exit;
+        }
+        $torneo = $this->ctrSacarTorneo($id);
+        $puede = $this->ctrPuedeBorrarTorneo($torneo);
+        if (!$puede["ok"])
+        {
+            Funciones::avisoOk($puede["motivo"], "borrar");
             header("Location: ".Ruta::abs(Ruta::url("mis-torneos")));
             exit;
         }

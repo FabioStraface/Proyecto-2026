@@ -13,6 +13,7 @@ require_once(__DIR__."/../models/funciones.model.php");
 require_once(__DIR__."/../models/usuarios.model.php");
 require_once(__DIR__."/../models/region.model.php");
 require_once(__DIR__."/../models/torneos.model.php");
+require_once(__DIR__."/../models/pagos.model.php");
 require_once(__DIR__."/../models/temporadas.model.php");
 
 /* MVC propio del admin */

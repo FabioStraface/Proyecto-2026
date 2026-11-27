@@ -525,7 +525,7 @@
         if (btnDel) {
             btnDel.disabled = !puedeBorrar;
             btnDel.title = cerrado
-                ? "El torneo esta finalizado."
+                ? "El torneo está finalizado."
                 : (puedeBorrar ? "" : "Borra primero el set posterior del cuadro.");
         }
 
@@ -714,7 +714,7 @@
             }
             if (window.torneoCerradoCuadro) {
                 e.preventDefault();
-                window.alert("El torneo esta finalizado: no se pueden borrar enfrentamientos.");
+                window.alert("El torneo está finalizado: no se pueden borrar enfrentamientos.");
                 return;
             }
             var btnDel = document.getElementById("mm-btn-del");
@@ -755,7 +755,7 @@
             if (ganadorAhora !== ganadorAntes) {
                 e.preventDefault();
                 window.alert(window.torneoCerradoCuadro
-                    ? "Torneo finalizado: no se puede cambiar ningun jugador."
+                    ? "Torneo finalizado: no se puede cambiar ningún jugador."
                     : "El jugador del set no se puede cambiar porque ya hay un enfrentamiento posterior reportado.");
             }
         });
@@ -946,4 +946,48 @@
     window.setTimeout(function() {
         capa.classList.remove("is-open", "is-swords", "is-castles");
     }, duracion);
+})();
+
+/* ============================================================
+   MODAL TORNEO FINALIZADO
+   Si hay #tf-fin-modal (sesion de cierre H/X), se abre al cargar.
+   Si tambien hay anim=1 (boton Jugar), espera a las espadas.
+   ============================================================ */
+(function() {
+    var modal = document.getElementById("tf-fin-modal");
+    if (!modal) {
+        return;
+    }
+
+    function abrirFin() {
+        modal.removeAttribute("hidden");
+        modal.classList.add("is-open");
+        document.body.style.overflow = "hidden";
+    }
+
+    function cerrarFin() {
+        modal.classList.remove("is-open");
+        modal.setAttribute("hidden", "hidden");
+        document.body.style.overflow = "";
+    }
+
+    modal.querySelectorAll(".js-tf-fin-cerrar").forEach(function(btn) {
+        btn.addEventListener("click", cerrarFin);
+    });
+    modal.addEventListener("click", function(e) {
+        if (e.target === modal) {
+            cerrarFin();
+        }
+    });
+    document.addEventListener("keydown", function(e) {
+        if (e.key === "Escape" && modal.classList.contains("is-open")) {
+            cerrarFin();
+        }
+    });
+
+    var espera = 80;
+    if (window.location.href.indexOf("anim=1") !== -1) {
+        espera = 3000;
+    }
+    window.setTimeout(abrirFin, espera);
 })();
