@@ -9,7 +9,7 @@
    descripcion: texto extra de cada ficha (no repetir precio, plazas ni formato).
    ============================================================ */
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
-SET NAMES utf8mb4;
+SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
 SET FOREIGN_KEY_CHECKS = 0;
 START TRANSACTION;
 SET time_zone = "+00:00";
@@ -30,7 +30,7 @@ CREATE TABLE `region` (
   `id` int(5) NOT NULL PRIMARY KEY AUTO_INCREMENT,
   `localidad` varchar(150) NOT NULL,
   UNIQUE KEY `uk_region_localidad` (`localidad`)
-);
+)ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO `region` (`id`, `localidad`) VALUES
 (1, 'Huelva'),(2, 'Sevilla'),(3, 'Madrid'),(4, 'Barcelona'),
 (5, 'Malaga'),(6, 'Valencia'),(7, 'Murcia'),(8, 'Cadiz');
@@ -47,7 +47,7 @@ CREATE TABLE `jugador` (
   `id_region` int(5) NOT NULL,
   UNIQUE KEY `uk_usuario` (`usuario`),
   CONSTRAINT fk_region_jugador FOREIGN KEY (id_region) REFERENCES region(id) ON DELETE restrict ON UPDATE cascade
-);
+)ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO `jugador` (`id`, `usuario`,`pass`,`nombre`,`apellidos`, `puntuacion`, `img`, `img_equipo`, `id_region`) VALUES
 (1, 'admin', 'admin', 'Admin', '1', 40, 'default.png', 'equipo_default.svg', 2),
 (2, 'jugador2', 'jugador2', 'Jugador', '2', 4592, 'team-1.jpg', 'equipo_default.svg', 2),
@@ -207,7 +207,7 @@ CREATE TABLE `personaje` (
     `fuerza` INT(3) NOT NULL DEFAULT 50,
     `agilidad` INT(3) NOT NULL DEFAULT 50,
     `inteligencia` INT(3) NOT NULL DEFAULT 50
-);
+)ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO `personaje` (`id`, `nombre`, `emoji`, `fuerza`, `agilidad`, `inteligencia`) VALUES
 (1, 'Zenvik', '🦊', 51, 49, 50),(2, 'Keldrox', '🐺', 51, 50, 49),(3, 'Varnex', '🦅', 49, 51, 50),
 (4, 'Trelvik', '🐢', 50, 51, 49),(5, 'Nuvarek', '🦉', 49, 50, 51),(6, 'Draxenil', '🐍', 50, 49, 51),
@@ -226,7 +226,7 @@ CREATE TABLE `ranking` (
  `id_jugador` int(5) NOT NULL,
  UNIQUE KEY `uk_ranking_jugador_temp` (`id_jugador`, `temporada`),
  CONSTRAINT fk_jugador FOREIGN KEY (id_jugador) REFERENCES jugador(id) ON DELETE restrict ON UPDATE cascade
-);
+)ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO `ranking` (`id`, `puntuacion`, `temporada`, `id_jugador`) VALUES
 (1, 4362, 1, 7),
 (2, 4281, 1, 12),
@@ -393,7 +393,7 @@ CREATE TABLE `torneo` (
  `id_usuario` int(5) NOT NULL,
   CONSTRAINT fk_region_torneo FOREIGN KEY (id_region) REFERENCES region(id) ON DELETE restrict ON UPDATE cascade,
   CONSTRAINT fk_jugador_torneo FOREIGN KEY (id_usuario) REFERENCES jugador(id) ON DELETE restrict ON UPDATE cascade
-);
+)ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO `torneo` (`id_torneo`, `nombre`, `descripcion`, `fecha_inicio`, `fecha_fin`, `img`, `max_entrant`, `estado`, `precio`, `id_region`, `id_usuario`) VALUES
 (1, 'Circuito Nacional', 'Primera parada del año en Sevilla: mucha gente entra al circuito aquí. El staff explica en voz alta cómo se reporta y dónde se consulta el standing. Hay mesa de información junto a la entrada y lista impresa de grupos. Si se rompe una mesa, se mueve el enfrentamiento a la siguiente libre sin tocar el orden del cuadro. El domingo no se reabren pools: lo pendiente del sábado se acaba a primera hora y luego arranca el Top 16. Traed DNI o documento; el local no guarda plaza a quien llega tarde.', '2025-02-15 10:00:00', '2025-02-16 21:00:00', '2.jpg', 32, 1, 5.00, 2, 2),
 (2, 'Copa Interregional', 'Madrid concentra viajeros de todas las regiones: no es un cerrado por comunidad. El seed usa el ranking nacional, no el de una sola costa, para que quien viaja no quede al fondo. Control de aforo en puerta; sin lista o espera no se entra. Quien pierda temprano puede quedarse de público, sin ocupar silla de inscrito. Traed auriculares; el recinto no presta material.', '2025-04-12 10:00:00', '2025-04-13 21:00:00', '3.jpg', 64, 1, 8.00, 3, 2),
@@ -432,7 +432,7 @@ CREATE TABLE `pago` (
   KEY `ix_pago_torneo_jug` (`id_torneo`,`id_jugador`),
   CONSTRAINT `fk_pago_torneo` FOREIGN KEY (`id_torneo`) REFERENCES `torneo` (`id_torneo`) ON DELETE restrict ON UPDATE cascade,
   CONSTRAINT `fk_pago_jugador` FOREIGN KEY (`id_jugador`) REFERENCES `jugador` (`id`) ON DELETE restrict ON UPDATE cascade
-);
+)ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `partidas` (
  `id` int(5) NOT NULL PRIMARY KEY AUTO_INCREMENT,
@@ -452,7 +452,7 @@ CREATE TABLE `partidas` (
   CONSTRAINT fk_personaje2 FOREIGN KEY (id_personaje2) REFERENCES personaje(id) ON DELETE restrict ON UPDATE cascade,
   CONSTRAINT fk_torneo_partida FOREIGN KEY (id_torneo) REFERENCES torneo(id_torneo) ON DELETE restrict ON UPDATE cascade,
   CONSTRAINT fk_ganador FOREIGN KEY (ganador) REFERENCES jugador(id) ON DELETE restrict ON UPDATE cascade
-);
+)ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `torneo_jugador` (
  `id` int(5) NOT NULL PRIMARY KEY AUTO_INCREMENT,
@@ -462,7 +462,7 @@ CREATE TABLE `torneo_jugador` (
  `fecha_inscripcion` DATETIME NOT NULL,
  CONSTRAINT fk_participan_torneo FOREIGN KEY (id_torneos) REFERENCES torneo(id_torneo) ON DELETE restrict ON UPDATE cascade,
  CONSTRAINT fk_participan_jugador FOREIGN KEY (id_jugador) REFERENCES jugador(id) ON DELETE restrict ON UPDATE cascade
-);
+)ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /* Un jugador puede organizar varios torneos sin copiar la fila. */
 CREATE TABLE `torneo_organizador` (
@@ -472,7 +472,7 @@ CREATE TABLE `torneo_organizador` (
   UNIQUE KEY `uk_torg_par` (`id_torneo`, `id_jugador`),
   CONSTRAINT fk_torg_torneo FOREIGN KEY (id_torneo) REFERENCES torneo(id_torneo) ON DELETE restrict ON UPDATE cascade,
   CONSTRAINT fk_torg_jugador FOREIGN KEY (id_jugador) REFERENCES jugador(id) ON DELETE restrict ON UPDATE cascade
-);
+)ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO `torneo_jugador` (`id`, `id_torneos`, `id_jugador`, `seed`, `fecha_inscripcion`) VALUES
 (1, 1, 2, 1, '2025-02-07 10:00:00'),
 (2, 1, 3, 2, '2025-02-07 10:00:00'),
