@@ -54,7 +54,7 @@ $winsPf = $perfil['victorias'];
                         $bloques = (int) $ev['bloques'];
                         /* Hueco fijo 52px; la barra crece hacia dentro para no descuadrar. */
                         $alto = min(52, 34 + abs($bloques) * 8);
-                        $srcImg = "views/assets/img/blog/".htmlspecialchars($ev['img'])."?v=3";
+                        $srcImg = "views/assets/img/blog/".htmlspecialchars($ev['img'])."?v=4";
                         $puestoEv = isset($ev['puesto']) ? (int) $ev['puesto'] : 0;
                         $clasePuesto = $ctrlPf->ctrClasePuesto($puestoEv);
                 ?>

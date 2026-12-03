@@ -319,8 +319,7 @@ class AdminController
         }
 
         $idUsuario = isset($_SESSION["id"]) ? (int) $_SESSION["id"] : 1;
-        $idRanking = AdminModel::mdlPrimerIdRanking();
-        $ok = AdminModel::mdlCrearTorneo($nombre, $descripcion, $inicioSql, $finSql, $maxEntrant, $idRegion, $idUsuario, $idRanking, $img, $precio);
+        $ok = AdminModel::mdlCrearTorneo($nombre, $descripcion, $inicioSql, $finSql, $maxEntrant, $idRegion, $idUsuario, $img, $precio);
         if (!$ok)
         {
             return "No se ha podido crear el torneo.";
@@ -353,6 +352,11 @@ class AdminController
 
         if (isset($_POST["crear_region"]))
         {
+            /* No dos filas con la misma localidad (Valencia / valencia). */
+            if (AdminModel::mdlLocalidadYaExiste($localidad))
+            {
+                return "Esa localidad ya está registrada. No se puede repetir.";
+            }
             $ok = AdminModel::mdlCrearRegion($localidad);
             if (!$ok)
             {
@@ -369,6 +373,10 @@ class AdminController
             if ($id < 1)
             {
                 return "Región no válida.";
+            }
+            if (AdminModel::mdlLocalidadYaExiste($localidad, $id))
+            {
+                return "Esa localidad ya está registrada. No se puede repetir.";
             }
             $ok = AdminModel::mdlRenombrarRegion($id, $localidad);
             if (!$ok)
@@ -404,7 +412,7 @@ class AdminController
         );
     }
 
-    /* Texto del modal al borrar un torneo (que se pierde). */
+    /* Texto del modal al borrar un torneo: ficha, inscritos y partidas. */
     public function ctrAvisoBorrarTorneo($torneo)
     {
         $id = (int) $torneo["id_torneo"];
@@ -414,8 +422,8 @@ class AdminController
         $npcs = TorneoModel::mdlNicksNpcHuerfanosDelTorneo($id);
         $lineas = array();
         $lineas[] = "El torneo «".$nombre."» (ficha, calendario y listados).";
-        $lineas[] = $inscritos." inscripción(es).";
-        $lineas[] = $partidas." partida(s) del cuadro.";
+        $lineas[] = "Todas las inscripciones de ese torneo (".$inscritos.").";
+        $lineas[] = "Todas las partidas del cuadro (".$partidas.").";
         $lineas[] = "El historial de ese evento en los perfiles.";
         $lineas[] = "El ranking de temporadas ya cerradas no se recalcula.";
         if (count($npcs) > 0)
@@ -425,31 +433,18 @@ class AdminController
 
         return array(
             "titulo" => "¿Borrar el torneo «".$nombre."»?",
-            "intro" => "Si aceptas se perderá exactamente esto:",
+            "intro" => "Si aceptas se borrará el torneo, sus partidas y la gente inscrita:",
             "items" => $lineas
         );
     }
 
-    /* Texto del modal al borrar un jugador (baja, NPC o borrado). */
+    /* Texto del modal al borrar un jugador.
+       El boton solo sale si no hay inscripciones ni partidas. */
     public function ctrAvisoBorrarJugador($jugador)
     {
         $id = (int) $jugador["id"];
         $nick = (string) $jugador["usuario"];
-        $inscripciones = AdminModel::mdlInscripcionesJugador($id);
-        $enCurso = array();
-        $pendientes = array();
-        foreach ($inscripciones as $ins)
-        {
-            if (AdminModel::mdlTorneoEnCurso($ins))
-            {
-                $enCurso[] = (string) $ins["nombre"];
-            }
-            else if (AdminModel::mdlTorneoSinIniciar($ins))
-            {
-                $pendientes[] = (string) $ins["nombre"];
-            }
-        }
-        if (count($enCurso) > 0)
+        if (!AdminModel::mdlJugadorSePuedeBorrar($id))
         {
             return array(
                 "puede" => false,
@@ -460,27 +455,14 @@ class AdminController
         }
 
         $lineas = array();
-        $lineas[] = "El acceso a la cuenta «".$nick."» (ya no podrá iniciar sesión).";
-        if (count($pendientes) > 0)
-        {
-            $lineas[] = "La inscripción en torneos que aún no empiezan: ".implode(", ", $pendientes).".";
-        }
-        $quedaComoNpc = AdminModel::mdlJugadorTieneHistorial($id);
-        if ($quedaComoNpc)
-        {
-            $lineas[] = "No se borra del todo: el nick pasa a NPC para no romper cuadros, partidas ni ranking ya jugados.";
-            $lineas[] = "Deja de salir en el listado de jugadores humanos.";
-        }
-        else
-        {
-            $lineas[] = "La ficha del jugador (no tiene partidas, ranking ni torneos asociados).";
-        }
+        $lineas[] = "La cuenta «".$nick."» (ya no podrá iniciar sesión).";
+        $lineas[] = "La ficha del jugador. No tiene partidas ni torneos inscritos.";
         $lineas[] = "Esta acción no se puede deshacer.";
 
         return array(
             "puede" => true,
-            "titulo" => $quedaComoNpc ? "¿Sustituir a «".$nick."» por un NPC?" : "¿Borrar al jugador «".$nick."»?",
-            "intro" => "Si aceptas ocurrirá exactamente esto:",
+            "titulo" => "¿Borrar al jugador «".$nick."»?",
+            "intro" => "Si aceptas se borrará por completo:",
             "items" => $lineas
         );
     }
@@ -516,71 +498,11 @@ class AdminController
             exit;
         }
 
-        /* Inscrito ahora mismo (torneo abierto y ya empezado): no se borra.
-           Historial cerrado no bloquea. Torneos con fecha futura: se da de baja. */
-        $inscripciones = AdminModel::mdlInscripcionesJugador($id);
-        $enCurso = array();
-        $pendientes = array();
-        foreach ($inscripciones as $ins)
-        {
-            if (AdminModel::mdlTorneoEnCurso($ins))
-            {
-                $enCurso[] = $ins;
-            }
-            else if (AdminModel::mdlTorneoSinIniciar($ins))
-            {
-                $pendientes[] = $ins;
-            }
-        }
-        if (count($enCurso) > 0)
+        /* Sin inscripciones ni partidas: no hay conversion a NPC. */
+        if (!AdminModel::mdlJugadorSePuedeBorrar($id))
         {
             unset($_SESSION["admin_ok"]);
-            $nomIni = (string) $enCurso[0]["nombre"];
-            if (count($enCurso) === 1)
-            {
-                $_SESSION["admin_err"] = "No se puede borrar porque está inscrito en el torneo «".$nomIni."», que ya ha comenzado.";
-            }
-            else
-            {
-                $_SESSION["admin_err"] = "No se puede borrar porque está inscrito en un torneo ya iniciado.";
-            }
-            header("Location: ".AdminRuta::abs("jugadores"));
-            exit;
-        }
-
-        /* Torneos que aun no empiezan: se le quita la inscripcion (y el rol). */
-        if (count($pendientes) > 0)
-        {
-            require_once(__DIR__."/../../controllers/torneos.controller.php");
-            $torneoCtrl = new TorneoController();
-            foreach ($pendientes as $ins)
-            {
-                $idTorneoBaja = (int) $ins["id_torneo"];
-                if (!AdminModel::mdlQuitarDeTorneoSinIniciar($idTorneoBaja, $id))
-                {
-                    unset($_SESSION["admin_ok"]);
-                    $_SESSION["admin_err"] = "No se ha podido quitar la inscripción del torneo «".$ins["nombre"]."».";
-                    header("Location: ".AdminRuta::abs("jugadores"));
-                    exit;
-                }
-                $torneoCtrl->ctrRehacerSeedPorPuntos($idTorneoBaja);
-            }
-        }
-
-        /* Si tiene partidas/ranking u otros usos: se convierte en NPC
-           (mismo id y nick, apellidos = npc). Puntos y rivales no se tocan.
-           Si no tiene nada asociado, se borra la fila. */
-        $usos = AdminModel::mdlUsosJugador($id);
-        if (count($usos) > 0)
-        {
-            if (!AdminModel::mdlConvertirEnNpc($id))
-            {
-                unset($_SESSION["admin_ok"]);
-                $_SESSION["admin_err"] = "No se ha podido sustituir al jugador por un NPC.";
-                header("Location: ".AdminRuta::abs("jugadores"));
-                exit;
-            }
-            Funciones::avisoOk("Se ha editado el jugador (sustituido por un NPC: ".$jugador["usuario"].").", "editar");
+            $_SESSION["admin_err"] = "No se puede borrar: el jugador tiene partidas o sigue inscrito en algún torneo.";
             header("Location: ".AdminRuta::abs("jugadores"));
             exit;
         }

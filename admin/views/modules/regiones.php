@@ -1,7 +1,7 @@
 <?php
 /* ============================================================
    REGIONES DEL CIRCUITO
-   Nombre en texto. Acciones a la derecha: editar y borrar (sin Ver).
+   Nombre en texto, sin repetir localidad. Acciones: editar y borrar.
    ============================================================ */
 $errorForm = isset($errorFormRegion) ? $errorFormRegion : "";
 $lista = AdminModel::mdlListarRegionesConConteo();

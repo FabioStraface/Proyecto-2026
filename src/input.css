@@ -1469,6 +1469,29 @@ img.tor-cover,
     height: 220px;
 }
 
+/* Titulos del pie: oro del logo (#ffaa17) un pelin mas oscuro. */
+.footer .single_footer h4 {
+    color: #e09412;
+}
+
+/* Texto bajo el logo: hueco respecto a Comunidad / Torneos / Tu cuenta. */
+.footer .footer_logo p {
+    padding-right: 20px;
+    margin-bottom: 28px;
+}
+
+@media (min-width: 576px) {
+    .footer .footer_bg > div:first-child {
+        padding-right: 40px;
+    }
+}
+
+@media (min-width: 992px) {
+    .footer .footer_bg > div:first-child {
+        padding-right: 72px;
+    }
+}
+
 /* ============================================================
    FICHA INDIVIDUAL DEL TORNEO (/torneo/{id} vista inicio)
    Cartel a la izquierda, datos generales + extra a la derecha.
@@ -2058,11 +2081,11 @@ button.tf-fin-ok:focus {
 }
 
 .ja-overlay.is-open.is-swords .ja-l {
-    animation: jaClashL 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    animation: jaClashL 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
 .ja-overlay.is-open.is-swords .ja-r {
-    animation: jaClashR 0.9s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    animation: jaClashR 0.55s 0.06s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
 .ja-vs {
@@ -2081,7 +2104,7 @@ button.tf-fin-ok:focus {
 }
 
 .ja-overlay.is-open.is-swords .ja-stage-swords .ja-vs {
-    animation: jaVs 0.55s 0.62s ease-out forwards;
+    animation: jaVs 0.4s 0.38s ease-out forwards;
 }
 
 /* ============================================================
@@ -2122,11 +2145,11 @@ button.tf-fin-ok:focus {
 }
 
 .ja-overlay.is-open.is-castles .ja-castle-l {
-    animation: jaCastleInL 0.55s ease-out forwards;
+    animation: jaCastleInL 0.35s ease-out forwards;
 }
 
 .ja-overlay.is-open.is-castles .ja-castle-r {
-    animation: jaCastleInR 0.55s ease-out forwards;
+    animation: jaCastleInR 0.35s ease-out forwards;
 }
 
 .ja-arrow {
@@ -2198,17 +2221,17 @@ button.tf-fin-ok:focus {
 
 /* Misma duracion y delay en cada pareja (1 con 4, 2 con 5, 3 con 6). */
 .ja-overlay.is-open.is-castles .ja-ar-1,
-.ja-overlay.is-open.is-castles .ja-ar-4 { animation: jaArco 1.15s 0.45s linear forwards; }
+.ja-overlay.is-open.is-castles .ja-ar-4 { animation: jaArco 0.7s 0.22s linear forwards; }
 
 .ja-overlay.is-open.is-castles .ja-ar-2,
-.ja-overlay.is-open.is-castles .ja-ar-5 { animation: jaArco 1.1s 0.6s linear forwards; }
+.ja-overlay.is-open.is-castles .ja-ar-5 { animation: jaArco 0.7s 0.32s linear forwards; }
 
 .ja-overlay.is-open.is-castles .ja-ar-3,
-.ja-overlay.is-open.is-castles .ja-ar-6 { animation: jaArco 1.2s 0.75s linear forwards; }
+.ja-overlay.is-open.is-castles .ja-ar-6 { animation: jaArco 0.75s 0.4s linear forwards; }
 
 .ja-overlay.is-open.is-castles .ja-stage-castles .ja-vs {
     font-size: 80px;
-    animation: jaVsCastillo 1.05s 1.15s ease-out forwards;
+    animation: jaVsCastillo 0.55s 0.7s ease-out forwards;
 }
 
 @keyframes jaCastleInL {

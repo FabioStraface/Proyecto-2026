@@ -9,10 +9,11 @@ class TorneoModel{
     //public $MiSeed = [];
 
     /* ============================================================
-       ULTIMOS TORNEOS
-       Los 3 con fecha_inicio mas reciente. Si se edita esa fecha,
-       el orden cambia solo: no hay ranking guardado.
-       Empate de dia/hora: gana el id mas alto.
+       ULTIMOS TORNEOS (/torneos/ultimos)
+       Desde hoy (incluye el dia actual): el que empieza antes
+       va primero (ej. 3 dic, luego 15 dic). Empate de hora:
+       id mas bajo. No hay lista guardada: si se edita la fecha,
+       el orden cambia solo.
        ============================================================ */
     public static function mdlMostrarTorneoRecientesLimit($tabla, $limit)
     {
@@ -28,7 +29,8 @@ class TorneoModel{
         }
         $conexion = Conexion::conectar();
         $sql = "SELECT * FROM $tabla
-            ORDER BY fecha_inicio DESC, id_torneo DESC
+            WHERE fecha_inicio >= CURDATE()
+            ORDER BY fecha_inicio ASC, id_torneo ASC
             LIMIT ".$limit;
         $consulta = $conexion->query($sql);
         return $consulta->fetchAll(PDO::FETCH_ASSOC);
@@ -300,21 +302,11 @@ class TorneoModel{
         return (bool) $sentencia->fetch();
     }
 
-    /* Primer ranking (FK obligatorio al insertar). */
-    public static function mdlPrimerIdRanking()
-    {
-        $conexion = Conexion::conectar();
-        $consulta = $conexion->query("SELECT id FROM ranking ORDER BY id ASC LIMIT 1");
-        $id = $consulta->fetchColumn();
-
-        return $id ? (int) $id : 1;
-    }
-
     /* ============================================================
        ALTA PUBLICA DE TORNEO (Mis torneos)
        Creador = jugador logueado. Img por defecto. Abierto.
        ============================================================ */
-    public static function mdlCrearTorneo($nombre, $descripcion, $inicio, $fin, $maxEntrant, $idRegion, $idUsuario, $idRanking, $img, $precio = 5.00)
+    public static function mdlCrearTorneo($nombre, $descripcion, $inicio, $fin, $maxEntrant, $idRegion, $idUsuario, $img, $precio = 5.00)
     {
         $img = trim((string) $img);
         if ($img === "")
@@ -324,13 +316,13 @@ class TorneoModel{
             self::mdlAsegurarImgDefaultTorneo();
         }
         $conexion = Conexion::conectar();
-        $sql = "INSERT INTO torneo (nombre, descripcion, fecha_inicio, fecha_fin, img, max_entrant, estado, id_ranking, id_region, id_usuario, precio)
-            VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)";
+        $sql = "INSERT INTO torneo (nombre, descripcion, fecha_inicio, fecha_fin, img, max_entrant, estado, id_region, id_usuario, precio)
+            VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)";
         $sentencia = $conexion->prepare($sql);
 
         return $sentencia->execute(array(
             $nombre, $descripcion, $inicio, $fin, $img,
-            (int) $maxEntrant, (int) $idRanking, (int) $idRegion, (int) $idUsuario,
+            (int) $maxEntrant, (int) $idRegion, (int) $idUsuario,
             round((float) $precio, 2)
         ));
     }
@@ -386,10 +378,10 @@ class TorneoModel{
 
     /* ============================================================
        ¿SE PUEDE BORRAR ESTE TORNEO?
-       Temporada actual: no, salvo que aun no empiece y no tenga
-       ningun inscrito. Temporadas anteriores: si.
-       inicioTemp / finTemp = rango de la temporada de hoy
-       (fin exclusivo, igual que el cierre de ciclo).
+       Temporada actual: si aun no ha empezado, aunque haya
+       inscritos (se borran con el torneo). En curso o cerrado: no.
+       Temporadas anteriores: si.
+       $inscritos se deja por compatibilidad con las vistas.
        ============================================================ */
     public static function mdlPuedeBorrarTorneo($torneo, $inscritos, $inicioTempActual, $finTempActual)
     {
@@ -408,19 +400,10 @@ class TorneoModel{
             return $ok;
         }
 
-        $inscritos = (int) $inscritos;
         $sinIniciar = ($marca > time());
-        if ($sinIniciar && $inscritos === 0)
-        {
-            return $ok;
-        }
-
         if ($sinIniciar)
         {
-            return array(
-                "ok" => false,
-                "motivo" => "No se puede borrar: el torneo es de la temporada actual y ya tiene jugadores inscritos."
-            );
+            return $ok;
         }
         if (!empty($torneo["estado"]))
         {
@@ -569,20 +552,9 @@ class TorneoModel{
         /* El NPC se borra del todo: no pueden quedar cobros con su id. */
         PagoModel::mdlBorrarPagosDeJugador($idJugador, $conexion);
 
-        /* Ranking: solo filas que ningun torneo usa como id_ranking. */
-        $idsRk = $conexion->prepare("SELECT r.id FROM ranking r
-            WHERE r.id_jugador = ?
-            AND NOT EXISTS (SELECT 1 FROM torneo t WHERE t.id_ranking = r.id)");
-        $idsRk->execute(array($idJugador));
-        $filasRk = $idsRk->fetchAll(PDO::FETCH_COLUMN);
-        if ($filasRk)
-        {
-            foreach ($filasRk as $idRk)
-            {
-                $delRk = $conexion->prepare("DELETE FROM ranking WHERE id = ?");
-                $delRk->execute(array((int) $idRk));
-            }
-        }
+        /* Ya no hay FK torneo -> ranking: se pueden borrar sus filas. */
+        $delRk = $conexion->prepare("DELETE FROM ranking WHERE id_jugador = ?");
+        $delRk->execute(array($idJugador));
 
         $del = $conexion->prepare("DELETE FROM jugador WHERE id = ?");
         try
@@ -597,8 +569,9 @@ class TorneoModel{
     }
 
     /* ============================================================
-       BORRAR TORNEO
-       Quita cobros, partidas, inscritos y el rol de organizador.
+       BORRAR TORNEO (admin y Mis torneos)
+       Quita cobros, todas las partidas, todas las inscripciones,
+       el rol de organizador y la fila del torneo.
        No recalcula ranking ni puntuacion de humanos.
        Si un NPC convertido se queda sin partidas ni torneos, se borra.
        ============================================================ */

@@ -98,6 +98,41 @@ class TemporadaModel {
     }
 
     /* ============================================================
+       GAMES DE UNA LISTA DE JUGADORES (cualquier fecha)
+       Si en esa temporada no hay personaje, uso el historial.
+       ============================================================ */
+    static public function mdlSacarGamesDeJugadores($ids)
+    {
+        $limpios = array();
+        foreach ((array) $ids as $id)
+        {
+            $id = (int) $id;
+            if ($id > 0)
+            {
+                $limpios[$id] = $id;
+            }
+        }
+        if (!$limpios)
+        {
+            return array();
+        }
+
+        $marcas = implode(",", array_fill(0, count($limpios), "?"));
+        $params = array_values($limpios);
+        $conexion = Conexion::conectar();
+        $sql = "SELECT p.id, p.id_jugador1, p.id_personaje1,
+            p.id_jugador2, p.id_personaje2
+            FROM partidas p
+            WHERE p.game IS NOT NULL
+            AND (p.id_jugador1 IN (".$marcas.") OR p.id_jugador2 IN (".$marcas."))
+            ORDER BY p.id ASC";
+        $sentencia = $conexion->prepare($sql);
+        $sentencia->execute(array_merge($params, $params));
+
+        return $sentencia->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /* ============================================================
        TOP 50 PUBLICADO DE UNA TEMPORADA
        Sale de la tabla ranking (snapshot al cierre). Solo
        activos: al cerrar no se insertaron inactivos.

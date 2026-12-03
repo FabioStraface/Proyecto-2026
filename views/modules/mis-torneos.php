@@ -256,7 +256,7 @@ include("cabecera.php");
                 ?>
                 <div class="col-lg-4 col-sm-6 col-xs-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s" data-wow-offset="0">
                     <div class="home_single_blog">
-                        <img src="views/assets/img/blog/<?php echo htmlspecialchars($imgNom, ENT_QUOTES, "UTF-8"); ?>?v=3" class="img-fluid tor-cover" alt="" />
+                        <img src="views/assets/img/blog/<?php echo htmlspecialchars($imgNom, ENT_QUOTES, "UTF-8"); ?>?v=4" class="img-fluid tor-cover" alt="" />
                         <div class="home_blog_content">
                             <div class="blog_title_info">
                                 <h2><a href="<?php echo htmlspecialchars($hrefFicha, ENT_QUOTES, "UTF-8"); ?>" title="<?php echo htmlspecialchars($nomTor, ENT_QUOTES, "UTF-8"); ?>"><?php echo htmlspecialchars($nomTor, ENT_QUOTES, "UTF-8"); ?></a></h2>
@@ -277,7 +277,7 @@ include("cabecera.php");
                                 <button type="button" class="mt-btn-del js-mt-del"
                                     data-id="<?php echo (int) $valor["id_torneo"]; ?>"
                                     data-titulo="<?php echo htmlspecialchars("¿Borrar el torneo «".$nomTor."»?", ENT_QUOTES, "UTF-8"); ?>"
-                                    data-intro="Si aceptas se perderá exactamente esto:"
+                                    data-intro="Si aceptas se borrará el torneo, sus partidas y la gente inscrita:"
                                     data-items="<?php echo htmlspecialchars(implode("||", $lineasMt), ENT_QUOTES, "UTF-8"); ?>">Borrar</button>
                                 <?php
                                     }

@@ -1,9 +1,9 @@
 <?php
 /* ============================================================
    LISTADO DE TORNEOS
-   Ver -> ficha publica. Borrar: solo temporadas anteriores,
-   o de esta si aun no empieza y no hay inscritos.
-   El modal lista exactamente lo que se pierde.
+   Ver -> ficha publica. Borrar: temporadas anteriores, o de
+   esta si aun no empieza (las inscripciones se van con el torneo).
+   El modal avisa: se borran el torneo, las partidas y los inscritos.
    ============================================================ */
 $lista = AdminModel::mdlListarTorneos();
 $adminCtrl = new AdminController();

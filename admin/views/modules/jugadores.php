@@ -1,7 +1,8 @@
 <?php
 /* ============================================================
    LISTADO DE JUGADORES
-   Ver -> perfil publico. Borrar -> modal (admin no se borra).
+   Ver -> perfil publico. Borrar solo si no hay partidas
+   ni inscripciones (sin convertir a NPC). Admin no se borra.
    ============================================================ */
 $adminCtrl = new AdminController();
 $datos = $adminCtrl->ctrListarJugadores();

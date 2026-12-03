@@ -18,10 +18,10 @@ if (!function_exists("tpFotoJugador"))
         }
 
         $blog = "views/assets/img/blog/".$nombre;
-        /* ?v=3: mismas fotos de internet que en cabecera. */
+        /* ?v=4: mismas fotos de internet que en cabecera. */
         if (is_file($blog))
         {
-            return $blog."?v=3";
+            return $blog."?v=4";
         }
 
         $faces = "admin/views/images/faces/".$nombre;

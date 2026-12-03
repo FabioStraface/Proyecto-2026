@@ -223,9 +223,9 @@ class TemporadaController {
     }
 
     /* ============================================================
-       TOP 50 CON FLECHA, BANDERA Y PERSONAJE MAS USADO
-       Solo jugadores activos de esa temporada (han jugado y tienen
-       personaje). Los inactivos no ocupan puesto ni se comparan.
+       TOP 50 PUBLICADO DE ESA TEMPORADA
+       Sale entero del snapshot (hasta 50). El emoji es el mas
+       usado en games de ese ciclo; si no hay, el del historial.
        ============================================================ */
     public function ctrSacarRankingPagina($temporada)
     {
@@ -235,49 +235,47 @@ class TemporadaController {
         $fin = $this->ctrFechaFinTemporada($temporada);
         $games = TemporadaModel::mdlSacarGamesRangoFechas($inicio, $fin);
 
-        /* Puestos del top 50 anterior: flecha con numero, o NEW si no salia. */
+        /* Puestos del top 50 anterior: flecha, o NEW si no salia. */
         $previas = array();
-        if ($temporada > 1) 
+        if ($temporada > 1)
         {
             $rankingPrevio = TemporadaModel::mdlSacarRankingTemporada($temporada - 1, 50);
             $puestoPrevio = 1;
-            foreach ($rankingPrevio as $prev) 
+            foreach ($rankingPrevio as $prev)
             {
-                $previas[$prev['usuario']] = $puestoPrevio;
+                $previas[$prev["usuario"]] = $puestoPrevio;
                 $puestoPrevio++;
             }
         }
 
         $lista = array();
         $puesto = 1;
-        foreach ($filas as $fila) 
+        foreach ($filas as $fila)
         {
-            $id = (int) $fila['id'];
+            $id = (int) $fila["id"];
             $mov = "";
             $puestosMov = 0;
-            if ($temporada > 1) 
+            if ($temporada > 1)
             {
-                if (!isset($previas[$fila['usuario']])) 
+                if (!isset($previas[$fila["usuario"]]))
                 {
-                    /* No estaba en el ranking anterior: es nuevo */
                     $mov = "new";
                 }
-                else 
+                else
                 {
-                    $antes = $previas[$fila['usuario']];
-                    if ($puesto < $antes) 
+                    $antes = $previas[$fila["usuario"]];
+                    if ($puesto < $antes)
                     {
                         $mov = "up";
                         $puestosMov = $antes - $puesto;
                     }
-                    elseif ($puesto > $antes) 
+                    elseif ($puesto > $antes)
                     {
                         $mov = "down";
                         $puestosMov = $puesto - $antes;
                     }
-                    else 
+                    else
                     {
-                        /* Mismo puesto que la temporada anterior */
                         $mov = "same";
                     }
                 }
@@ -288,14 +286,39 @@ class TemporadaController {
                 "movimiento" => $mov,
                 "puestos" => $puestosMov,
                 "id" => $id,
-                "usuario" => $fila['usuario'],
-                "id_region" => (int) $fila['id_region'],
-                "localidad" => $fila['localidad'],
-                "img_equipo" => $fila['img_equipo'],
+                "usuario" => $fila["usuario"],
+                "id_region" => (int) $fila["id_region"],
+                "localidad" => $fila["localidad"],
+                "img_equipo" => $fila["img_equipo"],
                 "personaje" => $this->ctrPersonajeMasUsadoJugador($id, $games),
-                "puntuacion" => (int) $fila['puntuacion']
+                "puntuacion" => (int) $fila["puntuacion"]
             );
             $puesto++;
+        }
+
+        /* Sin games en ese ciclo: mismo criterio con su historial. */
+        $sinPj = array();
+        foreach ($lista as $filaRk)
+        {
+            if (empty($filaRk["personaje"]))
+            {
+                $sinPj[] = (int) $filaRk["id"];
+            }
+        }
+        if ($sinPj)
+        {
+            $gamesHist = TemporadaModel::mdlSacarGamesDeJugadores($sinPj);
+            foreach ($lista as $i => $filaRk)
+            {
+                if (!empty($filaRk["personaje"]))
+                {
+                    continue;
+                }
+                $lista[$i]["personaje"] = $this->ctrPersonajeMasUsadoJugador(
+                    (int) $filaRk["id"],
+                    $gamesHist
+                );
+            }
         }
 
         return $lista;

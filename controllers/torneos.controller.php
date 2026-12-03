@@ -2,7 +2,7 @@
   
 class TorneoController{
 
-    /* Ultimos torneos de /torneos/ultimos y del sidebar: 3 por fecha_inicio. */
+    /* Ultimos torneos: 3 desde hoy, el mas cercano primero. */
     public function ctrMostrarTorneoRecientesLimit($limit)
     {
         $tabla = "torneo";
@@ -890,8 +890,7 @@ class TorneoController{
             exit;
         }
 
-        $idRanking = TorneoModel::mdlPrimerIdRanking();
-        $ok = TorneoModel::mdlCrearTorneo($nombre, $descripcion, $inicioSql, $finSql, $maxEntrant, $idRegion, $idUsuario, $idRanking, $img, $precio);
+        $ok = TorneoModel::mdlCrearTorneo($nombre, $descripcion, $inicioSql, $finSql, $maxEntrant, $idRegion, $idUsuario, $img, $precio);
         if (!$ok)
         {
             return "No se ha podido crear el torneo.";
@@ -904,7 +903,7 @@ class TorneoController{
 
     /* ============================================================
        ¿SE PUEDE BORRAR ESTE TORNEO AHORA?
-       Temporada actual: solo si no ha empezado y no hay inscritos.
+       Temporada actual: si no ha empezado (con o sin inscritos).
        ============================================================ */
     public function ctrPuedeBorrarTorneo($torneo)
     {
@@ -924,7 +923,7 @@ class TorneoController{
         );
     }
 
-    /* Lineas del modal de Mis torneos: que se pierde al borrar. */
+    /* Lineas del modal de Mis torneos: torneo, partidas e inscritos. */
     public function ctrLineasAvisoBorrarTorneo($torneo)
     {
         $id = (int) $torneo["id_torneo"];
@@ -934,8 +933,8 @@ class TorneoController{
         $npcs = TorneoModel::mdlNicksNpcHuerfanosDelTorneo($id);
         $lineas = array();
         $lineas[] = "El torneo «".$nombre."» (ficha, calendario y listados).";
-        $lineas[] = $inscritos." inscripción(es).";
-        $lineas[] = $partidas." partida(s) del cuadro.";
+        $lineas[] = "Todas las inscripciones de ese torneo (".$inscritos.").";
+        $lineas[] = "Todas las partidas del cuadro (".$partidas.").";
         $lineas[] = "El historial de ese evento en los perfiles.";
         $lineas[] = "El ranking de temporadas ya cerradas no se recalcula.";
         if (count($npcs) > 0)

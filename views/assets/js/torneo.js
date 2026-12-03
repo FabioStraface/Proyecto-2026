@@ -925,11 +925,44 @@
 
 /* ============================================================
    TRANSICION JUGAR
-   Tras recargar con anim=1 elijo al azar espadas o castillos.
-   La URL del proyecto no usa ?query, mira el href entero.
+   Al pulsar: overlay ya en la pagina (no espera al POST).
+   Si recarga con anim=1 y ya se vio, no se repite.
    ============================================================ */
 (function() {
+    window.jaOmitirEsperaFin = false;
+
+    function abrirCapa() {
+        var capa = document.getElementById("jugar-anim");
+        if (!capa) {
+            return false;
+        }
+        var castillos = Math.random() < 0.5;
+        capa.classList.add("is-open", castillos ? "is-castles" : "is-swords");
+        return true;
+    }
+
+    document.querySelectorAll(".tnav-jugar-form").forEach(function(form) {
+        form.addEventListener("submit", function() {
+            try {
+                sessionStorage.setItem("jaPlay", "1");
+            } catch (err) {}
+            abrirCapa();
+        });
+    });
+
     if (window.location.href.indexOf("anim=1") === -1) {
+        return;
+    }
+
+    var yaVista = false;
+    try {
+        yaVista = sessionStorage.getItem("jaPlay") === "1";
+        sessionStorage.removeItem("jaPlay");
+    } catch (err) {}
+
+    /* Ya se enseño al pulsar: el cuadro nuevo sale sin otra espera. */
+    if (yaVista) {
+        window.jaOmitirEsperaFin = true;
         return;
     }
 
@@ -937,15 +970,10 @@
     if (!capa) {
         return;
     }
-
-    var castillos = Math.random() < 0.5;
-    var modo = castillos ? "is-castles" : "is-swords";
-    var duracion = castillos ? 2800 : 2200;
-
-    capa.classList.add("is-open", modo);
+    abrirCapa();
     window.setTimeout(function() {
         capa.classList.remove("is-open", "is-swords", "is-castles");
-    }, duracion);
+    }, 1200);
 })();
 
 /* ============================================================
@@ -986,8 +1014,8 @@
     });
 
     var espera = 80;
-    if (window.location.href.indexOf("anim=1") !== -1) {
-        espera = 3000;
+    if (window.location.href.indexOf("anim=1") !== -1 && !window.jaOmitirEsperaFin) {
+        espera = 1300;
     }
     window.setTimeout(abrirFin, espera);
 })();

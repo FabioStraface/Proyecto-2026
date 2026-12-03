@@ -98,8 +98,8 @@
     <!-- Latest compiled and minified Bootstrap -->
         <script src="views/assets/bootstrap/js/bootstrap.min.js"></script>
     <?php
-        /* Overlay y torneo.js solo en el cuadro, y el SVG del overlay
-           solo cuando viene anim=1 (tras pulsar Jugar). */
+        /* Overlay Jugar: en pools y Top 16 (ya en pagina, sin esperar
+           al recargar). torneo.js en el resto del cuadro. */
         $rutaPie = isset($_GET["ruta"]) ? (string) $_GET["ruta"] : "";
         $rutasCuadro = array(
             "bracket-pools",
@@ -110,7 +110,7 @@
             "blog-torneo"
         );
         $cargaTorneoJs = in_array($rutaPie, $rutasCuadro, true);
-        $pintaAnimJugar = $cargaTorneoJs && isset($_GET["anim"]) && (string) $_GET["anim"] === "1";
+        $pintaAnimJugar = ($rutaPie === "bracket-pools" || $rutaPie === "bracket-final");
         if ($pintaAnimJugar)
         {
     ?>
@@ -244,36 +244,26 @@
     <?php
         }
     ?>
-    <!-- modernizer JS -->		
-        <script src="views/assets/js/modernizr-2.8.3.min.js"></script>																		
-    <!-- owl-carousel min js  -->
-        <script src="views/assets/owlcarousel/js/owl.carousel.min.js"></script>					
-    <!-- magnific-popup js -->               
-        <script src="views/assets/js/jquery.magnific-popup.min.js"></script>			
-    <!-- jquery mixitup js -->   
-        <script src="views/assets/js/jquery.mixitup.js"></script>			
-    <!-- jquery appear js -->
-        <script src="views/assets/js/jquery.appear.js"></script>							
-    <!-- countTo js -->
-        <script src="views/assets/js/jquery.inview.min.js"></script>	
-    <!-- stellar js -->
-        <script src="views/assets/js/jquery.stellar.min.js"></script>			
-    <!-- WOW - Reveal Animations When You Scroll -->
-        <script src="views/assets/js/wow.min.js"></script>	
+    <!-- modernizer JS -->
+        <script src="views/assets/js/modernizr-2.8.3.min.js"></script>
+    <!-- countTo js: contadores de la portada -->
+        <script src="views/assets/js/jquery.inview.min.js"></script>
+    <!-- stellar js: parallax de la franja de cifras -->
+        <script src="views/assets/js/jquery.stellar.min.js"></script>
+    <!-- WOW: animaciones al hacer scroll -->
+        <script src="views/assets/js/wow.min.js"></script>
     <!-- Menu js -->
-        <script src="views/assets/js/menu.js"></script>																				
-        <script src="views/assets/js/jquery.sticky.js"></script>		
-    <!-- form contact js -->																				
-        <script src="views/assets/js/form-contact.js"></script>				
-    <!-- scrolltopcontrol js -->																				
-        <script src="views/assets/js/scrolltopcontrol.js"></script>																				
-    <!-- scripts js -->
+        <script src="views/assets/js/menu.js"></script>
+        <script src="views/assets/js/jquery.sticky.js"></script>
+    <!-- Boton volver arriba -->
+        <script src="views/assets/js/scrolltopcontrol.js"></script>
+    <!-- scripts js: preloader, contadores, parallax, WOW -->
         <script src="views/assets/js/scripts.js"></script>
     <?php
         if (!empty($cargaTorneoJs))
         {
     ?>
-        <script src="views/assets/js/torneo.js?v=20261125c"></script>
+        <script src="views/assets/js/torneo.js?v=20261202a"></script>
     <?php
         }
     ?>

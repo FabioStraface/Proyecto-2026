@@ -278,7 +278,7 @@ else
             ?>
             <article class="tficha">
                 <div class="tficha-cartel">
-                    <img src="views/assets/img/blog/<?php echo htmlspecialchars($imgNomFicha, ENT_QUOTES, "UTF-8"); ?>?v=3" alt="<?php echo htmlspecialchars((string) $valor["nombre"], ENT_QUOTES, "UTF-8"); ?>" />
+                    <img src="views/assets/img/blog/<?php echo htmlspecialchars($imgNomFicha, ENT_QUOTES, "UTF-8"); ?>?v=4" alt="<?php echo htmlspecialchars((string) $valor["nombre"], ENT_QUOTES, "UTF-8"); ?>" />
                     <?php
                         if ($mostrarRegistroBlog)
                         {

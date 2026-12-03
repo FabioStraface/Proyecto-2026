@@ -12,7 +12,7 @@ $torneoCtrl = new TorneoController();
 $pagina = PaginacionModel::mdlTuPagina();
 $porPagina = 6;
 $verUltimos = (isset($_GET["vista"]) && $_GET["vista"] == "ultimos");
-/* Siempre 3, ordenados por fecha_inicio (si se edita, cambia el listado). */
+/* Hasta 3, desde hoy, el que empieza antes primero. */
 $ultimos = $torneoCtrl->ctrMostrarTorneoRecientesLimit(3);
 
 $idRegionFiltro = 0;
@@ -29,7 +29,7 @@ if (!$verUltimos && isset($_GET["region"]))
 
 if ($verUltimos)
 {
-    /* Pestana Ultimos: solo esos 3, sin paginar. */
+    /* Pestana Ultimos: esos proximos, sin paginar. */
     $valores = $ultimos;
 }
 elseif ($idRegionFiltro > 0)
@@ -130,7 +130,7 @@ $claseUltimos = $verUltimos ? "tnav-link tnav-on" : "tnav-link";
                 ?>
                 <div class="col-lg-4 col-sm-6 col-xs-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s" data-wow-offset="0">
                     <div class="home_single_blog">
-                        <img src="views/assets/img/blog/<?php echo htmlspecialchars($imgNom, ENT_QUOTES, "UTF-8"); ?>?v=3" class="img-fluid tor-cover" alt="" />
+                        <img src="views/assets/img/blog/<?php echo htmlspecialchars($imgNom, ENT_QUOTES, "UTF-8"); ?>?v=4" class="img-fluid tor-cover" alt="" />
                         <div class="home_blog_content">
                             <div class="blog_title_info">
                                 <h2><a href="<?php echo htmlspecialchars($hrefFicha, ENT_QUOTES, "UTF-8"); ?>" title="<?php echo htmlspecialchars($nomTor, ENT_QUOTES, "UTF-8"); ?>"><?php echo htmlspecialchars($nomTor, ENT_QUOTES, "UTF-8"); ?></a></h2>

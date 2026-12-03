@@ -87,7 +87,7 @@
                             {
                                 $foto = "default.png";
                             }
-                            $srcFoto = "views/assets/img/blog/".htmlspecialchars($foto)."?v=3";
+                            $srcFoto = "views/assets/img/blog/".htmlspecialchars($foto)."?v=4";
                             $nickJug = $jug['usuario'];
                             $idJugCard = (int) $jug['id'];
                             $puestoJug = isset($puestoRankJug[$nickJug]) ? (int) $puestoRankJug[$nickJug] : 0;

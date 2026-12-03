@@ -184,45 +184,47 @@ class AdminModel
         return $usos;
     }
 
-    /* Tras dar de baja de torneos sin iniciar: ¿quedan partidas,
-       ranking, torneos creados o inscripciones de eventos ya jugados? */
-    public static function mdlJugadorTieneHistorial($id)
+    /* ============================================================
+       ¿SE PUEDE BORRAR ESTE JUGADOR EN ADMIN?
+       Solo si no tiene inscripciones ni partidas (ni ranking ni
+       torneos creados: esas FK tambien impiden el DELETE).
+       Ya no se convierte en NPC.
+       ============================================================ */
+    public static function mdlJugadorSePuedeBorrar($id)
     {
         $id = (int) $id;
         $conexion = Conexion::conectar();
+
+        $c = $conexion->prepare("SELECT COUNT(*) FROM torneo_jugador WHERE id_jugador = ?");
+        $c->execute(array($id));
+        if ((int) $c->fetchColumn() > 0)
+        {
+            return false;
+        }
 
         $c = $conexion->prepare("SELECT COUNT(*) FROM partidas
             WHERE id_jugador1 = ? OR id_jugador2 = ? OR ganador = ?");
         $c->execute(array($id, $id, $id));
         if ((int) $c->fetchColumn() > 0)
         {
-            return true;
+            return false;
         }
 
         $c = $conexion->prepare("SELECT COUNT(*) FROM ranking WHERE id_jugador = ?");
         $c->execute(array($id));
         if ((int) $c->fetchColumn() > 0)
         {
-            return true;
+            return false;
         }
 
         $c = $conexion->prepare("SELECT COUNT(*) FROM torneo WHERE id_usuario = ?");
         $c->execute(array($id));
         if ((int) $c->fetchColumn() > 0)
         {
-            return true;
+            return false;
         }
 
-        $c = $conexion->prepare("SELECT COUNT(*) FROM torneo_jugador tj
-            INNER JOIN torneo t ON t.id_torneo = tj.id_torneos
-            WHERE tj.id_jugador = ? AND t.fecha_inicio <= NOW()");
-        $c->execute(array($id));
-        if ((int) $c->fetchColumn() > 0)
-        {
-            return true;
-        }
-
-        return false;
+        return true;
     }
 
     /* ============================================================
@@ -290,15 +292,6 @@ class AdminModel
         return $sentencia->execute(array($id));
     }
 
-    /* Mismo id/nick/puntos; apellidos = npc para marcarlo y que siga en brackets. */
-    public static function mdlConvertirEnNpc($id)
-    {
-        $conexion = Conexion::conectar();
-        $sentencia = $conexion->prepare("UPDATE jugador SET apellidos = 'npc'
-            WHERE id = ? AND usuario <> 'admin'");
-        return $sentencia->execute(array((int) $id));
-    }
-
     public static function mdlActualizarJugador($id, $usuario, $nombre, $apellidos, $idRegion, $puntuacion, $organizador, $pass)
     {
         $conexion = Conexion::conectar();
@@ -348,7 +341,7 @@ class AdminModel
         return $fila ? $fila : null;
     }
 
-    public static function mdlCrearTorneo($nombre, $descripcion, $inicio, $fin, $maxEntrant, $idRegion, $idUsuario, $idRanking, $img, $precio = 5.00)
+    public static function mdlCrearTorneo($nombre, $descripcion, $inicio, $fin, $maxEntrant, $idRegion, $idUsuario, $img, $precio = 5.00)
     {
         $img = trim((string) $img);
         if ($img === "")
@@ -358,12 +351,12 @@ class AdminModel
             TorneoModel::mdlAsegurarImgDefaultTorneo();
         }
         $conexion = Conexion::conectar();
-        $sql = "INSERT INTO torneo (nombre, descripcion, fecha_inicio, fecha_fin, img, max_entrant, estado, id_ranking, id_region, id_usuario, precio)
-            VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)";
+        $sql = "INSERT INTO torneo (nombre, descripcion, fecha_inicio, fecha_fin, img, max_entrant, estado, id_region, id_usuario, precio)
+            VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)";
         $sentencia = $conexion->prepare($sql);
         return $sentencia->execute(array(
             $nombre, $descripcion, $inicio, $fin, $img,
-            (int) $maxEntrant, (int) $idRanking, (int) $idRegion, (int) $idUsuario,
+            (int) $maxEntrant, (int) $idRegion, (int) $idUsuario,
             round((float) $precio, 2)
         ));
     }
@@ -397,15 +390,6 @@ class AdminModel
         return TorneoModel::mdlBorrarTorneo($id);
     }
 
-    /* Primer id de ranking (FK obligatorio; el PHP publico no lo usa). */
-    public static function mdlPrimerIdRanking()
-    {
-        $conexion = Conexion::conectar();
-        $consulta = $conexion->query("SELECT id FROM ranking ORDER BY id ASC LIMIT 1");
-        $id = $consulta->fetchColumn();
-        return $id ? (int) $id : 1;
-    }
-
     /* ---------- Regiones ---------- */
 
     public static function mdlListarRegionesConConteo()
@@ -417,6 +401,28 @@ class AdminModel
             FROM region r
             ORDER BY r.id ASC");
         return $consulta->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /* ============================================================
+       LOCALIDAD REPETIDA
+       Misma localidad (sin distinguir mayusculas) en otra fila.
+       Al editar se ignora el id actual para poder guardar el mismo nombre.
+       ============================================================ */
+    public static function mdlLocalidadYaExiste($localidad, $exceptoId = 0)
+    {
+        $conexion = Conexion::conectar();
+        $sql = "SELECT id FROM region WHERE LOWER(localidad) = LOWER(?)";
+        $params = array($localidad);
+        $exceptoId = (int) $exceptoId;
+        if ($exceptoId > 0)
+        {
+            $sql .= " AND id <> ?";
+            $params[] = $exceptoId;
+        }
+        $sql .= " LIMIT 1";
+        $sentencia = $conexion->prepare($sql);
+        $sentencia->execute($params);
+        return (bool) $sentencia->fetch(PDO::FETCH_ASSOC);
     }
 
     public static function mdlCrearRegion($localidad)

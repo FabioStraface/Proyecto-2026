@@ -22,22 +22,17 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Poppins:400,600,700|Oswald:400,500&display=swap">
     <!-- Font Awesome CSS -->
     <link rel="stylesheet" href="views/assets/fonts/font-awesome.min.css">
-    <link rel="stylesheet" href="views/assets/fonts/themify-icons.css">
-    <!--- owl carousel Css-->
-    <link rel="stylesheet" href="views/assets/owlcarousel/css/owl.carousel.css">
-    <link rel="stylesheet" href="views/assets/owlcarousel/css/owl.theme.css">
-    <!--materialdesignicons Css-->
-    <link rel="stylesheet" href="views/assets/css/fonts.css">		
-    <!-- animate CSS -->
-    <link rel="stylesheet" href="views/assets/css/animate.css">					
-    <!-- MAGNIFIC CSS -->
-    <link rel="stylesheet" href="views/assets/css/magnific-popup.css">					
-    <!-- Style CSS -->						
+    <!-- Icomoon: icon-close2 del menu movil -->
+    <link rel="stylesheet" href="views/assets/css/fonts.css">
+    <!-- animate CSS: clases fadeInUp de WOW -->
+    <link rel="stylesheet" href="views/assets/css/animate.css">
+    <!-- Style CSS -->
+
     <link rel="stylesheet" href="views/assets/css/menu.css">			
     <link rel="stylesheet" href="views/assets/css/style.css">			
     <link rel="stylesheet" href="views/assets/css/responsive.css">
     <!-- Tailwind CSS v4: al final para que las utilidades de cabecera/footer no las pise Bootstrap -->
-    <link rel="stylesheet" href="views/assets/css/app.css?v=20261126m">
+    <link rel="stylesheet" href="views/assets/css/app.css?v=20261202a">
 </head>
 
 <body data-spy="scroll" data-offset="80">
@@ -106,10 +101,10 @@
                                         $nombre = "default.png";
                                     }
                                     $blog = "views/assets/img/blog/".$nombre;
-                                    /* ?v=3: fotos de Pexels/Unsplash en blog (1.jpg...team-*). No toca default.png. */
+                                    /* ?v=4: fotos de Pexels/Unsplash en blog (1.jpg...team-*). No toca default.png. */
                                     if (is_file($blog))
                                     {
-                                        return $blog."?v=3";
+                                        return $blog."?v=4";
                                     }
                                     $faces = "admin/views/images/faces/".$nombre;
                                     if (is_file($faces))
